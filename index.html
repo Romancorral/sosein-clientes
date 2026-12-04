@@ -125,6 +125,62 @@ tr:hover td{background:#fafaf8;}
 .modal-btns{display:flex;gap:8px;margin-top:12px;}
 .btn-modal-cancel{flex:1;font-size:13px;padding:8px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;cursor:pointer;font-family:'DM Sans',sans-serif;}
 .btn-modal-ok{flex:1;font-size:13px;padding:8px;border-radius:8px;border:none;background:#1a6e3c;color:#fff;cursor:pointer;font-weight:500;font-family:'DM Sans',sans-serif;}
+/* CONFIRM MODAL */
+#confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.35);display:none;align-items:center;justify-content:center;z-index:200;}
+#confirm-overlay.open{display:flex;}
+.confirm-box{background:#fff;border-radius:14px;border:1px solid #e8e8e4;padding:1.5rem;width:360px;max-width:90vw;box-shadow:0 8px 32px rgba(0,0,0,0.12);}
+.confirm-icon{font-size:28px;margin-bottom:10px;}
+.confirm-title{font-size:15px;font-weight:600;margin-bottom:6px;color:#1a1a1a;}
+.confirm-msg{font-size:13px;color:#666;margin-bottom:1.25rem;line-height:1.5;}
+.confirm-btns{display:flex;gap:8px;}
+.btn-confirm-cancel{flex:1;font-size:13px;padding:9px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:500;}
+.btn-confirm-ok{flex:1;font-size:13px;padding:9px;border-radius:8px;border:none;background:#dc2626;color:#fff;cursor:pointer;font-weight:600;font-family:'DM Sans',sans-serif;}
+/* ALERTA URGENTES */
+#alerta-urgentes{display:none;background:#fef2f2;border:1px solid #fca5a5;border-radius:10px;padding:12px 16px;margin-bottom:1rem;cursor:pointer;}
+#alerta-urgentes:hover{background:#fee2e2;}
+.alerta-header{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#991b1b;}
+.alerta-lista{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;}
+.alerta-chip{background:#fff;border:1px solid #fca5a5;border-radius:99px;font-size:11px;padding:3px 10px;color:#991b1b;font-weight:500;}
+/* FICHA CLIENTE */
+#modal-ficha-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.35);display:none;align-items:center;justify-content:center;z-index:150;}
+#modal-ficha-overlay.open{display:flex;}
+.ficha-modal{background:#fff;border-radius:14px;border:1px solid #e8e8e4;width:680px;max-width:95vw;max-height:88vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,0.14);}
+.ficha-header{background:#1a1a1a;color:#fff;padding:1.25rem 1.5rem;border-radius:14px 14px 0 0;position:sticky;top:0;z-index:1;}
+.ficha-header h2{font-size:16px;font-weight:600;margin-bottom:2px;}
+.ficha-header p{font-size:12px;opacity:0.65;}
+.ficha-close{position:absolute;top:1rem;right:1rem;background:rgba(255,255,255,0.15);border:none;color:#fff;border-radius:6px;width:28px;height:28px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;}
+.ficha-body{padding:1.25rem 1.5rem;}
+.ficha-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.25rem;}
+.ficha-kpi{background:#f5f5f3;border-radius:10px;padding:12px 14px;}
+.ficha-kpi-label{font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px;}
+.ficha-kpi-val{font-size:22px;font-weight:600;color:#1a1a1a;}
+.ficha-retiro{border:1px solid #e8e8e4;border-radius:10px;margin-bottom:10px;overflow:hidden;}
+.ficha-retiro-header{background:#fafaf8;padding:9px 14px;font-size:12px;font-weight:600;color:#1a1a1a;border-bottom:1px solid #e8e8e4;display:flex;justify-content:space-between;align-items:center;}
+.ficha-retiro-items{padding:8px 14px;font-size:12px;color:#555;line-height:1.8;}
+/* BUSCADOR GLOBAL */
+#global-search-wrap{position:relative;}
+#global-search{font-size:13px;padding:6px 12px 6px 32px;border-radius:8px;border:1px solid #e0e0da;background:#f5f5f3;color:#1a1a1a;font-family:'DM Sans',sans-serif;width:220px;transition:width 0.2s,border-color 0.15s;}
+#global-search:focus{outline:none;border-color:#1a6e3c;background:#fff;width:280px;}
+.search-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:13px;pointer-events:none;color:#aaa;}
+#global-results{position:absolute;top:calc(100% + 6px);right:0;width:340px;background:#fff;border:1px solid #e8e8e4;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,0.1);display:none;z-index:50;max-height:360px;overflow-y:auto;}
+#global-results.open{display:block;}
+.search-section{padding:8px 12px 4px;font-size:10px;font-weight:600;color:#aaa;text-transform:uppercase;letter-spacing:0.5px;}
+.search-item{padding:9px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid #f5f5f3;display:flex;justify-content:space-between;align-items:center;}
+.search-item:hover{background:#f5f5f3;}
+.search-item:last-child{border-bottom:none;}
+.search-item b{font-weight:500;}
+.search-item span{font-size:11px;color:#aaa;}
+/* GRÁFICO */
+.chart-wrap{padding:1rem 1.25rem 0.5rem;}
+.chart-bars{display:flex;align-items:flex-end;gap:6px;height:80px;margin-bottom:4px;}
+.chart-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.chart-bar{width:100%;border-radius:4px 4px 0 0;background:#1a6e3c;min-height:3px;transition:height 0.3s;}
+.chart-bar.aceites{background:#1a4a6b;}
+.chart-label{font-size:9px;color:#aaa;text-align:center;}
+.chart-val{font-size:9px;color:#555;font-weight:500;}
+/* BADGE FOLIO en tabla */
+.badge-folio{background:#dbeafe;color:#1e40af;font-size:10px;padding:2px 7px;border-radius:99px;font-weight:600;display:inline-block;}
+.badge-sidrep-sm{background:#dcfce7;color:#15803d;font-size:10px;padding:2px 7px;border-radius:99px;font-weight:600;display:inline-block;margin-top:2px;}
 .checklist-seccion{background:#fff;border:1px solid #e8e8e4;border-radius:12px;margin-bottom:1rem;overflow:hidden;}
 .checklist-header{padding:10px 14px;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:0.5px;background:#1a4a6b;color:#fff;}
 .checklist-item{display:grid;grid-template-columns:28px 1fr 44px 44px 28px 44px;gap:4px;align-items:center;padding:8px 14px;border-bottom:1px solid #f0f0ec;font-size:13px;}
@@ -177,6 +233,11 @@ tr:hover td{background:#fafaf8;}
     <span class="logo-user" id="user-label"></span>
   </div>
   <div style="display:flex;align-items:center;gap:8px;">
+    <div id="global-search-wrap">
+      <span class="search-icon">🔍</span>
+      <input id="global-search" type="text" placeholder="Buscar..." oninput="buscarGlobal(this.value)" onfocus="buscarGlobal(this.value)" onblur="setTimeout(()=>cerrarBusqueda(),200)" autocomplete="off">
+      <div id="global-results"></div>
+    </div>
     <div class="nav" id="nav-bar"></div>
     <button class="btn-logout" onclick="logout()">Salir</button>
   </div>
@@ -186,11 +247,18 @@ tr:hover td{background:#fafaf8;}
 
   <!-- PANEL -->
   <div id="tab-panel" class="section">
+    <div id="alerta-urgentes" onclick="filtrarUrgentes()"></div>
     <div class="metrics">
       <div class="metric"><div class="metric-label">Total clientes</div><div class="metric-value" id="m-total">—</div></div>
       <div class="metric"><div class="metric-label">Al día</div><div class="metric-value" id="m-ok">—</div></div>
       <div class="metric"><div class="metric-label">Por contactar</div><div class="metric-value warn" id="m-warn">—</div></div>
       <div class="metric"><div class="metric-label">Urgente</div><div class="metric-value danger" id="m-danger">—</div></div>
+    </div>
+    <div class="card" style="margin-bottom:1rem;">
+      <div class="chart-wrap" id="grafico-retiros-wrap">
+        <div style="font-size:11px;font-weight:500;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Retiros por mes (últimos 6 meses)</div>
+        <div class="chart-bars" id="chart-bars"></div>
+      </div>
     </div>
     <div class="filters">
       <select id="f-zona" onchange="renderPanel()"><option value="">Todas las zonas</option><option>Copiapó</option><option>La Serena</option><option>Coquimbo</option><option>Ovalle</option><option>Vallenar</option></select>
@@ -247,11 +315,21 @@ tr:hover td{background:#fafaf8;}
       <button class="btn-primary" id="btn-guardar-retiro" onclick="guardarRetiro()">Guardar retiro</button>
     </div>
     <div class="section-title">Últimos retiros</div>
-    <div class="filters" style="margin-bottom:0.5rem;">
-  <input id="f-retiro-cliente" list="f-retiro-list" placeholder="Todos los clientes" oninput="renderTablaRetiros()" style="padding:6px 10px;border-radius:7px;border:1px solid #e0e0da;background:#fff;font-family:'DM Sans',sans-serif;font-size:13px;width:260px;">
-  <datalist id="f-retiro-list"></datalist>
-</div>
-    <div class="card"><table><thead><tr><th style="width:16%;">Cliente</th><th style="width:8%;">Fecha</th><th style="width:20%;">Residuos</th><th style="width:8%;">Destino</th><th style="width:8%;">Notas</th><th style="width:40%;">Acción</th></tr></thead><tbody id="retiros-tbody"><tr><td colspan="6" class="loading">Cargando...</td></tr></tbody></table></div>
+    <div class="filters" style="margin-bottom:0.5rem;flex-wrap:wrap;gap:8px;">
+      <input id="f-retiro-cliente" list="f-retiro-list" placeholder="Todos los clientes" oninput="renderTablaRetiros()" style="padding:6px 10px;border-radius:7px;border:1px solid #e0e0da;background:#fff;font-family:'DM Sans',sans-serif;font-size:13px;width:220px;">
+      <datalist id="f-retiro-list"></datalist>
+      <select id="f-retiro-mes" onchange="renderTablaRetiros()" style="font-size:13px;padding:6px 10px;border-radius:7px;border:1px solid #e0e0da;background:#fff;font-family:'DM Sans',sans-serif;">
+        <option value="">Todos los meses</option>
+        <option value="2026-12">Dic 2026</option><option value="2026-11">Nov 2026</option><option value="2026-10">Oct 2026</option>
+        <option value="2026-09">Sep 2026</option><option value="2026-08">Ago 2026</option><option value="2026-07">Jul 2026</option>
+        <option value="2026-06">Jun 2026</option><option value="2026-05">May 2026</option><option value="2026-04">Abr 2026</option>
+        <option value="2026-03">Mar 2026</option><option value="2026-02">Feb 2026</option><option value="2026-01">Ene 2026</option>
+        <option value="2025-12">Dic 2025</option><option value="2025-11">Nov 2025</option><option value="2025-10">Oct 2025</option>
+        <option value="2025-09">Sep 2025</option><option value="2025-08">Ago 2025</option>
+      </select>
+      <button onclick="exportarCSV()" style="font-size:12px;padding:6px 12px;border-radius:7px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;cursor:pointer;font-family:'DM Sans',sans-serif;">⬇ Exportar CSV</button>
+    </div>
+    <div class="card"><table><thead><tr><th style="width:15%;">Cliente</th><th style="width:7%;">Fecha</th><th style="width:17%;">Residuos</th><th style="width:7%;">Destino</th><th style="width:10%;">Acta / SIDREP</th><th style="width:6%;">Notas</th><th style="width:38%;">Acción</th></tr></thead><tbody id="retiros-tbody"><tr><td colspan="7" class="loading">Cargando...</td></tr></tbody></table></div>
   </div>
 
   <!-- FLOTA -->
@@ -621,16 +699,7 @@ tr:hover td{background:#fafaf8;}
     <div class="card"><table><thead><tr><th style="width:15%;">Fecha</th><th style="width:25%;">Relator</th><th style="width:30%;">Receptor</th><th style="width:30%;">Acción</th></tr></thead><tbody id="charlas-tbody"><tr><td colspan="4" class="loading">Cargando...</td></tr></tbody></table></div>
   </div>
 
-<!-- MODAL VER CLIENTE -->
-<div class="modal-overlay" id="modal-ver-cliente">
-  <div class="modal" style="width:560px;max-height:85vh;overflow-y:auto;">
-    <div class="modal-title">Ficha del cliente</div>
-    <div id="ver-cliente-body"></div>
-    <div class="modal-btns" style="margin-top:1rem;">
-      <button class="btn-modal-cancel" onclick="document.getElementById('modal-ver-cliente').classList.remove('open')">Cerrar</button>
-    </div>
-  </div>
-</div>
+<!-- modal-ver-cliente reemplazado por modal-ficha-overlay -->
 <!-- MODAL CERTIFICADO -->
 <div class="modal-overlay" id="modal-certificado">
   <div class="modal" style="width:620px;max-height:85vh;overflow-y:auto;">
@@ -900,9 +969,20 @@ function renderPanel() {
   document.getElementById("m-ok").textContent=filtered.filter(c=>estadoDias(c.dias)==="al día").length;
   document.getElementById("m-warn").textContent=filtered.filter(c=>estadoDias(c.dias)==="por contactar").length;
   document.getElementById("m-danger").textContent=filtered.filter(c=>estadoDias(c.dias)==="urgente").length;
+  // Alerta urgentes
+  const urgentes=filtered.filter(c=>estadoDias(c.dias)==="urgente");
+  const alertaEl=document.getElementById("alerta-urgentes");
+  if(urgentes.length){
+    alertaEl.style.display="block";
+    alertaEl.innerHTML=`<div class="alerta-header">⚠️ ${urgentes.length} cliente${urgentes.length>1?"s":""} sin retiro hace más de 60 días</div><div class="alerta-lista">${urgentes.map(c=>`<span class="alerta-chip">${c.nombre} · ${c.dias}d</span>`).join("")}</div>`;
+  } else {
+    alertaEl.style.display="none";
+  }
+  // Gráfico
+  renderGrafico();
   const tbody=document.getElementById("panel-tbody");
   if(!filtered.length){tbody.innerHTML=`<tr><td colspan="6" class="empty">Sin clientes registrados aún</td></tr>`;return;}
-  tbody.innerHTML=filtered.map(c=>`<tr><td style="font-weight:500;">${c.nombre}</td><td style="font-size:12px;color:#666;">${c.zona}</td><td>${tipoBadge(c.tipo)}</td><td><span class="${diasClass(c.dias)}">${c.dias===999?"Sin retiros":c.dias+"d atrás"}</span></td><td>${badgeEstado(c.dias)}</td><td><button class="btn-sm" onclick="irARetiro(${c.id})">+ Retiro</button></td></tr>`).join("");
+  tbody.innerHTML=filtered.map(c=>`<tr><td style="font-weight:500;cursor:pointer;" onclick="verCliente(${c.id})">${c.nombre}</td><td style="font-size:12px;color:#666;">${c.zona}</td><td>${tipoBadge(c.tipo)}</td><td><span class="${diasClass(c.dias)}">${c.dias===999?"Sin retiros":c.dias+"d atrás"}</span></td><td>${badgeEstado(c.dias)}</td><td><button class="btn-sm" onclick="verCliente(${c.id})" style="margin-right:4px;background:#1a4a6b;color:#fff;border-color:#1a4a6b;">Ver</button><button class="btn-sm" onclick="irARetiro(${c.id})">+ Retiro</button></td></tr>`).join("");
 }
 
 function renderClientes() {
@@ -928,18 +1008,23 @@ dl.innerHTML=clientes.map(c=>`<option value="${c.nombre}">`).join('');
 function renderTablaRetiros() {
   const tbody=document.getElementById("retiros-tbody");
   const filtroCliente=document.getElementById("f-retiro-cliente").value.trim().toLowerCase();
-let sorted=[...retiros].sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
-if(filtroCliente) sorted=sorted.filter(r=>{
-  const c=clientes.find(x=>String(x.id)===String(r.clienteId));
-  return c && c.nombre.toLowerCase().includes(filtroCliente);
-});
-  if(!sorted.length){tbody.innerHTML=`<tr><td colspan="6" class="empty">Sin retiros</td></tr>`;return;}
+  const filtroMes=(document.getElementById("f-retiro-mes")||{}).value||"";
+  let sorted=[...retiros].sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
+  if(filtroCliente) sorted=sorted.filter(r=>{
+    const c=clientes.find(x=>String(x.id)===String(r.clienteId));
+    return c && c.nombre.toLowerCase().includes(filtroCliente);
+  });
+  if(filtroMes) sorted=sorted.filter(r=>r.fecha&&r.fecha.startsWith(filtroMes));
+  if(!sorted.length){tbody.innerHTML=`<tr><td colspan="7" class="empty">Sin retiros</td></tr>`;return;}
   tbody.innerHTML=sorted.map(r=>{
     const c=clientes.find(x=>String(x.id)===String(r.clienteId));
     const items=Array.isArray(r.items)?r.items:[];
+    const cert=certificados.find(x=>String(x.retiroId)===String(r.id));
+    const folioTag=r.folio?`<span class="badge-folio">Acta ${r.folio}</span><br>`:'';
+    const sidrepTag=cert?.sidrep?`<span class="badge-sidrep-sm">SIDREP ${cert.sidrep}</span>`:'';
     const verBtn = r.actaUrl ? `<a href="${r.actaUrl}" target="_blank" class="btn-sm" style="margin-right:4px;background:#1a6e3c;color:#fff;border-color:#1a6e3c;text-decoration:none;">Ver acta</a>` : '';
     const certBtn = r.certUrl ? `<a href="${r.certUrl}" target="_blank" class="btn-sm" style="margin-right:4px;background:#166534;color:#fff;border-color:#166534;text-decoration:none;">Ver cert.</a>` : '';
-    return`<tr><td style="font-weight:500;">${c?c.nombre:"—"}</td><td style="font-size:12px;">${r.fecha}</td><td class="retiro-items">${items.map(i=>`${i.tipo} (${i.cantidad} ${i.unidad})`).join(" · ")}</td><td><span class="badge badge-gray">${r.destino}</span></td><td style="font-size:12px;color:#666;">${r.notas||"—"}</td><td style="white-space:nowrap;">${verBtn}${certBtn}<button class="btn-sm" onclick="generarActa('${r.id}')" style="margin-right:4px;background:#1a4a6b;color:#fff;border-color:#1a4a6b;">Acta</button><button class="btn-sm" onclick="abrirModalCertificado('${r.id}')" style="margin-right:4px;background:#1a6e3c;color:#fff;border-color:#1a6e3c;">Cert.</button><button class="btn-sm" onclick="abrirModalRetiro('${r.id}')" style="margin-right:4px;">Editar</button><button class="btn-danger-sm" onclick="eliminarRetiro('${r.id}')">🗑️</button></td></tr>`;
+    return`<tr><td style="font-weight:500;cursor:pointer;" onclick="verCliente(${r.clienteId})">${c?c.nombre:"—"}</td><td style="font-size:12px;">${r.fecha}</td><td class="retiro-items">${items.map(i=>`${i.tipo} (${i.cantidad} ${i.unidad})`).join(" · ")}</td><td><span class="badge badge-gray">${r.destino||'—'}</span></td><td>${folioTag}${sidrepTag}</td><td style="font-size:12px;color:#666;">${r.notas||"—"}</td><td style="white-space:nowrap;">${verBtn}${certBtn}<button class="btn-sm" onclick="generarActa('${r.id}')" style="margin-right:4px;background:#1a4a6b;color:#fff;border-color:#1a4a6b;">Acta</button><button class="btn-sm" onclick="abrirModalCertificado('${r.id}')" style="margin-right:4px;background:#1a6e3c;color:#fff;border-color:#1a6e3c;">Cert.</button><button class="btn-sm" onclick="abrirModalRetiro('${r.id}')" style="margin-right:4px;">Editar</button><button class="btn-danger-sm" onclick="eliminarRetiro('${r.id}')">🗑️</button></td></tr>`;
   }).join("");
 }
 
@@ -1003,9 +1088,10 @@ async function agregarCliente() {
 }
 
 async function eliminarCliente(id){
-  if(!confirm("¿Eliminar este cliente?"))return;
-  try{await apiPost({action:'deleteCliente',id});clientes=clientes.filter(c=>String(c.id)!==String(id));renderClientes();renderPanel();}
-  catch(e){alert("Error al eliminar.");}
+  confirmar("¿Eliminar cliente?","Esta acción eliminará el cliente y no se puede deshacer.",async()=>{
+    try{await apiPost({action:'deleteCliente',id});clientes=clientes.filter(c=>String(c.id)!==String(id));renderClientes();renderPanel();}
+    catch(e){alert("Error al eliminar.");}
+  });
 }
 
 async function guardarRetiro(){
@@ -1041,9 +1127,10 @@ async function guardarRetiro(){
 }
 
 async function eliminarRetiro(id){
-  if(!confirm("¿Eliminar este retiro?"))return;
-  try{await apiPost({action:'deleteRetiro',id});retiros=retiros.filter(r=>String(r.id)!==String(id));renderTablaRetiros();renderPanel();}
-  catch(e){alert("Error al eliminar.");}
+  confirmar("¿Eliminar retiro?","Esta acción eliminará el retiro y no se puede deshacer.",async()=>{
+    try{await apiPost({action:'deleteRetiro',id});retiros=retiros.filter(r=>String(r.id)!==String(id));renderTablaRetiros();renderPanel();}
+    catch(e){alert("Error al eliminar.");}
+  });
 }
 
 // EDITAR RETIRO
@@ -1307,9 +1394,10 @@ async function agregarCamion(){
 }
 
 async function eliminarCamion(id){
-  if(!confirm("¿Eliminar este camión?"))return;
-  try{await apiPost({action:'deleteCamion',id});camiones=camiones.filter(c=>String(c.id)!==String(id));renderFlota();}
-  catch(e){alert("Error al eliminar.");}
+  confirmar("¿Eliminar camión?","Esta acción eliminará el camión de la flota.",async()=>{
+    try{await apiPost({action:'deleteCamion',id});camiones=camiones.filter(c=>String(c.id)!==String(id));renderFlota();}
+    catch(e){alert("Error al eliminar.");}
+  });
 }
 
 async function agregarResponsable(){
@@ -1328,9 +1416,10 @@ async function agregarResponsable(){
 }
 
 async function eliminarResponsable(id){
-  if(!confirm("¿Eliminar este responsable?"))return;
-  try{await apiPost({action:'deleteResponsable',id});responsables=responsables.filter(r=>String(r.id)!==String(id));renderResponsables();}
-  catch(e){alert("Error al eliminar.");}
+  confirmar("¿Eliminar responsable?","Se eliminará el responsable del sistema.",async()=>{
+    try{await apiPost({action:'deleteResponsable',id});responsables=responsables.filter(r=>String(r.id)!==String(id));renderResponsables();}
+    catch(e){alert("Error al eliminar.");}
+  });
 }
 
 // COTIZADOR
@@ -1892,49 +1981,7 @@ async function guardarCharla(){
   btn.disabled=false;btn.innerHTML='Guardar y generar PDF';
 }
 
-// VER CLIENTE
-function verCliente(id) {
-  const c = clientes.find(x=>String(x.id)===String(id));
-  if(!c) return;
-  const retirosCli = retiros.filter(r=>String(r.clienteId)===String(id));
-  const infoRow = (label, val) => `
-    <div style="display:flex;padding:5px 0;border-bottom:1px solid #f0f0ec;">
-      <div style="width:140px;font-size:10px;color:#9ca3af;text-transform:uppercase;letter-spacing:0.3px;padding-top:2px;flex-shrink:0;">${label}</div>
-      <div style="font-size:12px;font-weight:500;color:#1a1a1a;">${val||'—'}</div>
-    </div>`;
-  const html = `
-    <div style="background:#1a4a6b;margin:-1.2rem -1.5rem 1rem -1.5rem;padding:16px 20px;border-radius:10px 10px 0 0;">
-      <div style="font-size:16px;font-weight:700;color:#fff;">${c.nombre}</div>
-      <div style="font-size:11px;color:#bfdbfe;margin-top:2px;">${c.rut||''} &nbsp;|&nbsp; ${c.zona} &nbsp;|&nbsp; ${c.tipo}</div>
-    </div>
-    <div style="margin-bottom:14px;">
-      ${infoRow('Contacto', c.contacto)}
-      ${infoRow('Email', c.email)}
-      ${infoRow('Teléfono', c.telefono)}
-      ${infoRow('Dirección', c.direccion)}
-      ${infoRow('Unidad', c.unidad)}
-      ${infoRow('Encargado', c.encargado)}
-    </div>
-    <div style="font-size:11px;font-weight:600;color:#1a4a6b;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:8px;">Historial de retiros (${retirosCli.length})</div>
-    ${retirosCli.length ? `
-    <table style="width:100%;border-collapse:collapse;font-size:11px;">
-      <thead><tr style="background:#f8fafc;">
-        <th style="padding:6px 8px;text-align:left;border-bottom:1px solid #e5e7eb;color:#9ca3af;font-weight:500;">Fecha</th>
-        <th style="padding:6px 8px;text-align:left;border-bottom:1px solid #e5e7eb;color:#9ca3af;font-weight:500;">Residuos</th>
-        <th style="padding:6px 8px;text-align:left;border-bottom:1px solid #e5e7eb;color:#9ca3af;font-weight:500;">Destino</th>
-      </tr></thead>
-      <tbody>
-        ${retirosCli.map(r=>`<tr style="border-bottom:1px solid #f0f0ec;">
-          <td style="padding:6px 8px;">${r.fecha}</td>
-          <td style="padding:6px 8px;">${Array.isArray(r.items)?r.items.map(i=>i.tipo+' ('+i.cantidad+' '+i.unidad+')').join(', '):'—'}</td>
-          <td style="padding:6px 8px;">${r.destino}</td>
-        </tr>`).join('')}
-      </tbody>
-    </table>` : '<div style="font-size:12px;color:#9ca3af;padding:8px 0;">Sin retiros registrados</div>'}
-  `;
-  document.getElementById('ver-cliente-body').innerHTML = html;
-  document.getElementById('modal-ver-cliente').classList.add('open');
-}
+// verCliente: definida al final del script (modal ficha)
 // CERTIFICADO
 const RESIDUOS_MAP = {
   'filtros de aceites':{tratamiento:'RECICLAJE / RELLENO DE SEGURIDAD',pct:'41% - 60%',color:'mid'},
@@ -2550,6 +2597,166 @@ function descargarInformePDF() {
   const win = window.open('', '_blank');
   if (win) { win.document.write(html); win.document.close(); }
 }
+
+// ── MODAL CONFIRMACIÓN ──────────────────────────────────────
+let _confirmCallback=null;
+function confirmar(titulo,msg,cb){
+  document.getElementById('confirm-title').textContent=titulo;
+  document.getElementById('confirm-msg').textContent=msg;
+  _confirmCallback=cb;
+  const okBtn=document.getElementById('confirm-ok-btn');
+  okBtn.onclick=()=>{cerrarConfirm();if(_confirmCallback)_confirmCallback();};
+  document.getElementById('confirm-overlay').classList.add('open');
+}
+function cerrarConfirm(){document.getElementById('confirm-overlay').classList.remove('open');_confirmCallback=null;}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){cerrarConfirm();cerrarFicha();}});
+
+// ── ALERTA URGENTES / FILTRO ────────────────────────────────
+function filtrarUrgentes(){
+  const estadoSelect=document.getElementById('f-estado');
+  if(estadoSelect) estadoSelect.value='urgente';
+  renderPanel();
+}
+
+// ── GRÁFICO RETIROS POR MES ─────────────────────────────────
+function renderGrafico(){
+  const wrap=document.getElementById('chart-bars');
+  if(!wrap||!retiros.length)return;
+  const ahora=new Date();
+  const meses=[];
+  for(let i=5;i>=0;i--){
+    const d=new Date(ahora.getFullYear(),ahora.getMonth()-i,1);
+    const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    const label=d.toLocaleString('es-CL',{month:'short'});
+    meses.push({key,label});
+  }
+  const conteos=meses.map(m=>retiros.filter(r=>r.fecha&&r.fecha.startsWith(m.key)).length);
+  const max=Math.max(...conteos,1);
+  wrap.innerHTML=meses.map((m,i)=>`
+    <div class="chart-bar-col">
+      <div class="chart-val">${conteos[i]||''}</div>
+      <div class="chart-bar" style="height:${Math.round((conteos[i]/max)*68)+4}px;"></div>
+      <div class="chart-label">${m.label}</div>
+    </div>`).join('');
+}
+
+// ── FICHA CLIENTE ───────────────────────────────────────────
+function verCliente(cId){
+  const c=clientes.find(x=>String(x.id)===String(cId));
+  if(!c)return;
+  const cRet=retiros.filter(r=>String(r.clienteId)===String(cId)).sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
+  document.getElementById('ficha-nombre').textContent=c.nombre;
+  document.getElementById('ficha-meta').textContent=`${c.zona} · ${c.tipo||'—'} · ${c.contacto||'Sin contacto'}`;
+  document.getElementById('ficha-total-retiros').textContent=cRet.length;
+  const ultimo=cRet[0]?cRet[0].fecha:'—';
+  document.getElementById('ficha-ultimo').textContent=ultimo;
+  const tipos=new Set();
+  cRet.forEach(r=>{const its=Array.isArray(r.items)?r.items:[];its.forEach(i=>tipos.add(i.tipo));});
+  document.getElementById('ficha-tipos').textContent=tipos.size;
+  const lista=document.getElementById('ficha-retiros-lista');
+  if(!cRet.length){lista.innerHTML='<div class="empty">Sin retiros registrados</div>';document.getElementById('modal-ficha-overlay').classList.add('open');return;}
+  lista.innerHTML=cRet.map(r=>{
+    const items=Array.isArray(r.items)?r.items:[];
+    const cert=certificados.find(x=>String(x.retiroId)===String(r.id));
+    const folioTag=r.folio?`<span class="badge-folio">Acta ${r.folio}</span> `:'';
+    const sidrepTag=cert?.sidrep?`<span class="badge-sidrep-sm">SIDREP ${cert.sidrep}</span>`:'';
+    return`<div class="ficha-retiro">
+      <div class="ficha-retiro-header">
+        <span>📅 ${r.fecha} · ${r.destino||'—'}</span>
+        <span>${folioTag}${sidrepTag}</span>
+      </div>
+      <div class="ficha-retiro-items">${items.length?items.map(i=>`${i.tipo} — ${i.cantidad} ${i.unidad}`).join('<br>'):'Sin residuos registrados'}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('modal-ficha-overlay').classList.add('open');
+}
+function cerrarFicha(){document.getElementById('modal-ficha-overlay').classList.remove('open');}
+
+// ── BÚSQUEDA GLOBAL ─────────────────────────────────────────
+function buscarGlobal(q){
+  const wrap=document.getElementById('global-results');
+  if(!q||q.length<2){wrap.classList.remove('open');wrap.innerHTML='';return;}
+  const ql=q.toLowerCase();
+  const cliRes=clientes.filter(c=>c.nombre.toLowerCase().includes(ql)||(c.rut&&c.rut.toLowerCase().includes(ql))).slice(0,4);
+  const retRes=retiros.filter(r=>{
+    const c=clientes.find(x=>String(x.id)===String(r.clienteId));
+    return (c&&c.nombre.toLowerCase().includes(ql))||(r.folio&&String(r.folio).includes(q));
+  }).slice(0,4);
+  let html='';
+  if(cliRes.length){
+    html+=`<div class="search-section">Clientes</div>`;
+    html+=cliRes.map(c=>`<div class="search-item" onclick="verCliente(${c.id});cerrarBusqueda()"><b>${c.nombre}</b><span>${c.zona}</span></div>`).join('');
+  }
+  if(retRes.length){
+    html+=`<div class="search-section">Retiros</div>`;
+    html+=retRes.map(r=>{
+      const c=clientes.find(x=>String(x.id)===String(r.clienteId));
+      return`<div class="search-item" onclick="showTab('retiros',document.querySelectorAll('.nav-btn')[2]);cerrarBusqueda()"><b>${c?c.nombre:'—'}</b><span>${r.fecha}</span></div>`;
+    }).join('');
+  }
+  if(!html) html='<div class="search-item" style="color:#aaa;cursor:default;">Sin resultados</div>';
+  wrap.innerHTML=html;
+  wrap.classList.add('open');
+}
+function cerrarBusqueda(){
+  document.getElementById('global-results').classList.remove('open');
+  document.getElementById('global-search').value='';
+}
+
+// ── EXPORTAR CSV ────────────────────────────────────────────
+function exportarCSV(){
+  const filtroCliente=(document.getElementById("f-retiro-cliente")||{}).value?.trim().toLowerCase()||"";
+  const filtroMes=(document.getElementById("f-retiro-mes")||{}).value||"";
+  let datos=[...retiros].sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
+  if(filtroCliente) datos=datos.filter(r=>{const c=clientes.find(x=>String(x.id)===String(r.clienteId));return c&&c.nombre.toLowerCase().includes(filtroCliente);});
+  if(filtroMes) datos=datos.filter(r=>r.fecha&&r.fecha.startsWith(filtroMes));
+  const filas=[];
+  filas.push(["Fecha","Cliente","Zona","Residuo","Cantidad","Unidad","Destino","Folio","SIDREP","Notas"]);
+  datos.forEach(r=>{
+    const c=clientes.find(x=>String(x.id)===String(r.clienteId));
+    const cert=certificados.find(x=>String(x.retiroId)===String(r.id));
+    const items=Array.isArray(r.items)?r.items:[{tipo:'',cantidad:'',unidad:''}];
+    items.forEach(item=>{
+      filas.push([r.fecha,c?c.nombre:'—',c?c.zona:'—',item.tipo,item.cantidad,item.unidad,r.destino||'',r.folio||'',cert?.sidrep||'',r.notas||'']);
+    });
+  });
+  const csv=filas.map(f=>f.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob=new Blob(["﻿"+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`retiros_sosein_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+  URL.revokeObjectURL(url);
+}
 </script>
+<!-- MODAL CONFIRMACIÓN -->
+<div id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-icon" id="confirm-icon">⚠️</div>
+    <div class="confirm-title" id="confirm-title">¿Estás seguro?</div>
+    <div class="confirm-msg" id="confirm-msg">Esta acción no se puede deshacer.</div>
+    <div class="confirm-btns">
+      <button class="btn-confirm-cancel" onclick="cerrarConfirm()">Cancelar</button>
+      <button class="btn-confirm-ok" id="confirm-ok-btn">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL FICHA CLIENTE -->
+<div id="modal-ficha-overlay">
+  <div class="ficha-modal">
+    <div class="ficha-header" style="position:relative;">
+      <button class="ficha-close" onclick="cerrarFicha()">×</button>
+      <h2 id="ficha-nombre">—</h2>
+      <p id="ficha-meta">—</p>
+    </div>
+    <div class="ficha-body">
+      <div class="ficha-kpis">
+        <div class="ficha-kpi"><div class="ficha-kpi-label">Total retiros</div><div class="ficha-kpi-val" id="ficha-total-retiros">—</div></div>
+        <div class="ficha-kpi"><div class="ficha-kpi-label">Último retiro</div><div class="ficha-kpi-val" id="ficha-ultimo" style="font-size:14px;">—</div></div>
+        <div class="ficha-kpi"><div class="ficha-kpi-label">Tipos distintos</div><div class="ficha-kpi-val" id="ficha-tipos">—</div></div>
+      </div>
+      <div id="ficha-retiros-lista"></div>
+    </div>
+  </div>
+</div>
 </body>
 </html>
