@@ -757,7 +757,7 @@ const hoy = new Date().toISOString().split('T')[0];
 
 let currentUser = null;
 let currentRole = null;
-let clientes=[], retiros=[], camiones=[], responsables=[], choferes=[], relatores=[], charlas=[], destinos=[], residuos=[], unidades=[];
+let clientes=[], retiros=[], camiones=[], responsables=[], choferes=[], relatores=[], charlas=[], destinos=[], residuos=[], unidades=[], certificados=[];
 let nextId=1, nextRetiroId=1, nextCamionId=1, nextRespId=1, nextChkId=1, nextChoferId=1, nextFolio=1, nextRelatorId=1, nextCharlaId=1, nextDestinoId=1, nextResiduoId=1, nextUnidadId=1;
 let itemsActuales=[], camionSeleccionado=null, mantenciones=[];
 let chkEstados={};
@@ -774,7 +774,7 @@ async function apiPost(data) {
 async function cargarDatos() {
   try {
     const d = await apiGet('getAllData');
-const [c, r, cam, resp, chof, rel, cha, dest, res, unid, mant] = [d.clientes, d.retiros, d.camiones, d.responsables, d.choferes, d.relatores, d.charlas, d.destinos||[], d.residuos||[], d.unidades||[], d.mantenciones||[]];
+const [c, r, cam, resp, chof, rel, cha, dest, res, unid, mant, cert] = [d.clientes, d.retiros, d.camiones, d.responsables, d.choferes, d.relatores, d.charlas, d.destinos||[], d.residuos||[], d.unidades||[], d.mantenciones||[], d.certificados||[]];
     clientes = c.filter(x=>x.id);
     retiros = r.filter(x=>x.id);
     camiones = Array.isArray(cam) ? cam.filter(x=>x.id) : [];
@@ -786,6 +786,7 @@ const [c, r, cam, resp, chof, rel, cha, dest, res, unid, mant] = [d.clientes, d.
 residuos = Array.isArray(res) ? res.filter(x=>x.id) : [];
 unidades = Array.isArray(unid) ? unid.filter(x=>x.id) : [];
     mantenciones = Array.isArray(mant) ? mant : [];
+    certificados = Array.isArray(cert) ? cert.filter(x=>x.id) : [];
 if(destinos.length) nextDestinoId = Math.max(...destinos.map(x=>parseInt(x.id)||0))+1;
 if(residuos.length) nextResiduoId = Math.max(...residuos.map(x=>parseInt(x.id)||0))+1;
 if(unidades.length) nextUnidadId = Math.max(...unidades.map(x=>parseInt(x.id)||0))+1;
@@ -2343,10 +2344,16 @@ function generarInforme() {
     const fecha = r.fecha ? r.fecha.split('-').reverse().join('/') : '—';
     const destino = r.destino || '—';
     const nro = idx + 1;
+    const cert = certificados.find(x => String(x.retiroId) === String(r.id));
+    const folioTag = r.folio ? `<span style="background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;">Acta N° ${r.folio}</span>` : '';
+    const sidrepTag = cert?.sidrep ? `<span style="background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;">SIDREP ${cert.sidrep}</span>` : '';
     let html = `<div style="margin-bottom:12px;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
-      <div style="background:#f1f5f9;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-weight:600;font-size:13px;">📦 Retiro #${nro} &nbsp;·&nbsp; ${fecha}</span>
-        <span style="font-size:12px;color:#666;">Destino: ${destino}</span>
+      <div style="background:#f1f5f9;padding:8px 14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:${folioTag||sidrepTag?'6px':'0'};">
+          <span style="font-weight:600;font-size:13px;">📦 Retiro #${nro} &nbsp;·&nbsp; ${fecha}</span>
+          <span style="font-size:12px;color:#666;">Destino: ${destino}</span>
+        </div>
+        ${folioTag||sidrepTag ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">${folioTag}${sidrepTag}</div>` : ''}
       </div>
       <table style="width:100%;border-collapse:collapse;font-size:13px;">
         <thead><tr style="background:#f8fafc;">
@@ -2414,6 +2421,11 @@ function descargarInformePDF() {
     const items = obtenerItemsDeRetiro(r);
     const fecha = r.fecha ? r.fecha.split('-').reverse().join('/') : '—';
     const destino = r.destino || '—';
+    const cert = certificados.find(x => String(x.retiroId) === String(r.id));
+    const badges = [
+      r.folio ? `<span class="badge-acta">Acta N° ${r.folio}</span>` : '',
+      cert?.sidrep ? `<span class="badge-sidrep">SIDREP ${cert.sidrep}</span>` : ''
+    ].filter(Boolean).join(' ');
     let filas = '';
     if (items.length === 0) {
       filas = '<tr><td colspan="3" style="color:#999;font-style:italic;">Sin detalle</td></tr>';
@@ -2425,8 +2437,11 @@ function descargarInformePDF() {
     bloqueRetiros += `
       <div class="retiro-block">
         <div class="retiro-header">
-          <span>&#128230; Retiro N° ${idx+1} &nbsp;·&nbsp; ${fecha}</span>
-          <span style="font-weight:400;font-size:10px;">Destino: ${destino}</span>
+          <div>
+            <span>&#128230; Retiro N° ${idx+1} &nbsp;·&nbsp; ${fecha}</span>
+            <span style="font-weight:400;font-size:10px;margin-left:12px;">Destino: ${destino}</span>
+          </div>
+          ${badges ? `<div style="margin-top:4px;">${badges}</div>` : ''}
         </div>
         <table class="inner"><thead><tr><th>Residuo</th><th class="center">Cantidad</th><th>Unidad</th></tr></thead>
         <tbody>${filas}</tbody></table>
@@ -2473,7 +2488,9 @@ function descargarInformePDF() {
     tr.alt td{background:#f7f9ff;}
     /* RETIRO BLOCKS */
     .retiro-block{margin-bottom:14px;border:1px solid #d1dafe;border-radius:8px;overflow:hidden;}
-    .retiro-header{background:#e8eeff;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;color:#1e3a8a;border-bottom:1px solid #d1dafe;}
+    .retiro-header{background:#e8eeff;padding:8px 14px;font-size:11.5px;font-weight:700;color:#1e3a8a;border-bottom:1px solid #d1dafe;}
+    .badge-acta{background:#1e40af;color:#fff;padding:2px 8px;border-radius:10px;font-size:9.5px;font-weight:700;margin-right:4px;}
+    .badge-sidrep{background:#15803d;color:#fff;padding:2px 8px;border-radius:10px;font-size:9.5px;font-weight:700;}
     table.inner th{background:#374151;font-size:10px;}
     table.inner td{padding:6px 11px;font-size:11px;}
     /* FOOTER */
