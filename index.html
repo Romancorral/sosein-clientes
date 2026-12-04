@@ -50,7 +50,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 .login-error{font-size:12px;color:var(--danger);margin-bottom:8px;display:none;}
 
 /* TOPBAR */
-.topbar{background:linear-gradient(90deg,#0f2b1a 0%,#1a4a2e 100%);border-bottom:none;padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,0.2);}
+.topbar{background:linear-gradient(90deg,#174f3a 0%,#1a5e48 100%);border-bottom:none;padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,0.15);}
 .logo{display:flex;align-items:center;gap:10px;}
 .logo-name{font-size:15px;font-weight:600;color:#fff;letter-spacing:0.3px;}
 .logo-user{font-size:12px;color:rgba(255,255,255,0.5);margin-left:8px;}
@@ -201,7 +201,7 @@ tr:hover td{background:#f8fafc;}
 #modal-ficha-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);display:none;align-items:center;justify-content:center;z-index:150;backdrop-filter:blur(2px);}
 #modal-ficha-overlay.open{display:flex;}
 .ficha-modal{background:var(--surface);border-radius:var(--radius-lg);border:1px solid var(--border);width:680px;max-width:95vw;max-height:88vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,0.18);}
-.ficha-header{background:linear-gradient(90deg,#0f2b1a 0%,#1a4a2e 100%);color:#fff;padding:1.25rem 1.5rem;border-radius:var(--radius-lg) var(--radius-lg) 0 0;position:sticky;top:0;z-index:1;}
+.ficha-header{background:linear-gradient(90deg,#174f3a 0%,#1a5e48 100%);color:#fff;padding:1.25rem 1.5rem;border-radius:var(--radius-lg) var(--radius-lg) 0 0;position:sticky;top:0;z-index:1;}
 .ficha-header h2{font-size:16px;font-weight:600;margin-bottom:2px;}
 .ficha-header p{font-size:12px;opacity:0.65;}
 .ficha-close{position:absolute;top:1rem;right:1rem;background:rgba(255,255,255,0.15);border:none;color:#fff;border-radius:6px;width:28px;height:28px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;}
@@ -317,7 +317,9 @@ tr:hover td{background:#f8fafc;}
 <div id="app" style="display:none;">
 <div class="topbar">
   <div class="logo">
-    <img src="/logo.png" style="height:36px;width:36px;object-fit:contain;">
+    <div style="width:34px;height:34px;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;">
+      <img src="/logo.png" style="height:28px;width:28px;object-fit:contain;">
+    </div>
     <span class="logo-name">SOSEIN</span>
     <span class="logo-user" id="user-label"></span>
   </div>
