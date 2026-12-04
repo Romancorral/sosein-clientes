@@ -192,14 +192,36 @@ tr:hover td{background:#fafaf8;}
 .estado-btn.sel-f{background:#fef3c7;color:#92400e;border-color:#fcd34d;}
 .estado-btn.sel-na{background:#f0f0ec;color:#555;border-color:#d0d0c8;}
 .obs-area{padding:8px 14px;border-top:1px solid #f0f0ec;}
+/* TOAST */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#1a1a1a;color:#fff;font-size:13px;padding:10px 20px;border-radius:99px;box-shadow:0 4px 16px rgba(0,0,0,0.2);opacity:0;transition:opacity 0.25s,transform 0.25s;pointer-events:none;z-index:999;white-space:nowrap;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+#toast.toast-ok{background:#166534;}
+#toast.toast-err{background:#991b1b;}
+
 @media(max-width:600px){
   .metrics,.metrics-3{grid-template-columns:1fr 1fr;}
   .form-grid,.form-grid.three{grid-template-columns:1fr;}
   .item-row,.item-add{grid-template-columns:1fr 70px 80px 30px;}
   .container{padding:1rem;}
-  .topbar{padding:0 1rem;}
+  .topbar{padding:0 0.75rem;height:auto;min-height:56px;flex-wrap:wrap;gap:6px;padding-top:8px;padding-bottom:8px;}
   .logo-user{display:none;}
+  .nav{flex-wrap:wrap;gap:2px;}
+  .nav-btn{font-size:11px;padding:4px 8px;}
+  .nav-divider{display:none;}
+  #global-search{width:140px;}
+  #global-search:focus{width:180px;}
   .checklist-item{grid-template-columns:24px 1fr 38px 38px 24px 38px;gap:2px;}
+  /* Tablas → cards en móvil */
+  .card table, .card thead{display:none;}
+  .card .mobile-cards{display:block;}
+  .mobile-card{background:#fff;border-bottom:1px solid #f0f0ec;padding:12px 14px;}
+  .mobile-card:last-child{border-bottom:none;}
+  .mc-title{font-size:13px;font-weight:600;margin-bottom:4px;}
+  .mc-row{display:flex;justify-content:space-between;font-size:12px;color:#555;margin-bottom:3px;}
+  .mc-label{color:#aaa;font-size:11px;}
+  .mc-actions{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px;}
+  .ficha-kpis{grid-template-columns:1fr 1fr;}
+  #global-results{width:260px;}
 }
 </style>
 </head>
@@ -981,6 +1003,7 @@ function renderPanel() {
   // Gráfico
   renderGrafico();
   const tbody=document.getElementById("panel-tbody");
+  if(esMobil()){renderPanelMobil(filtered);return;}
   if(!filtered.length){tbody.innerHTML=`<tr><td colspan="6" class="empty">Sin clientes registrados aún</td></tr>`;return;}
   tbody.innerHTML=filtered.map(c=>`<tr><td style="font-weight:500;cursor:pointer;" onclick="verCliente(${c.id})">${c.nombre}</td><td style="font-size:12px;color:#666;">${c.zona}</td><td>${tipoBadge(c.tipo)}</td><td><span class="${diasClass(c.dias)}">${c.dias===999?"Sin retiros":c.dias+"d atrás"}</span></td><td>${badgeEstado(c.dias)}</td><td><button class="btn-sm" onclick="verCliente(${c.id})" style="margin-right:4px;background:#1a4a6b;color:#fff;border-color:#1a4a6b;">Ver</button><button class="btn-sm" onclick="irARetiro(${c.id})">+ Retiro</button></td></tr>`).join("");
 }
@@ -1015,6 +1038,7 @@ function renderTablaRetiros() {
     return c && c.nombre.toLowerCase().includes(filtroCliente);
   });
   if(filtroMes) sorted=sorted.filter(r=>r.fecha&&r.fecha.startsWith(filtroMes));
+  if(esMobil()){renderRetirosMobil(sorted);return;}
   if(!sorted.length){tbody.innerHTML=`<tr><td colspan="7" class="empty">Sin retiros</td></tr>`;return;}
   tbody.innerHTML=sorted.map(r=>{
     const c=clientes.find(x=>String(x.id)===String(r.clienteId));
@@ -2083,7 +2107,27 @@ async function generarCertificado() {
   btn.disabled=false; btn.textContent='Generar PDF';
 }
   
-function showMsg(id){const el=document.getElementById(id);el.style.display='block';setTimeout(()=>el.style.display='none',2500);}
+let _toastTimer=null;
+function showToast(msg,tipo='ok'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='show toast-'+tipo;
+  if(_toastTimer)clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(()=>{t.classList.remove('show');},2800);
+}
+function showMsg(id){
+  const msgs={
+    'msg-cliente':'✓ Cliente guardado',
+    'err-cliente':'Error al guardar cliente',
+    'msg-retiro':'✓ Retiro registrado',
+    'err-retiro':'Error al guardar retiro',
+    'msg-camion':'✓ Camión actualizado',
+    'err-camion':'Error al guardar camión',
+    'msg-resp':'✓ Responsable guardado',
+    'msg-chofer':'✓ Chofer guardado',
+  };
+  const tipo=id.startsWith('err')?'err':'ok';
+  showToast(msgs[id]||(tipo==='ok'?'✓ Guardado':'Error'),tipo);
+}
 
 // SELECTS RETIRO
 function actualizarSelectsRetiro(){
@@ -2598,6 +2642,54 @@ function descargarInformePDF() {
   if (win) { win.document.write(html); win.document.close(); }
 }
 
+// ── RESPONSIVE MÓVIL: render cards ─────────────────────────
+function esMobil(){return window.innerWidth<=600;}
+
+function renderPanelMobil(filtered){
+  const contenedor=document.getElementById('panel-tbody').closest('.card');
+  let cards=contenedor.querySelector('.mobile-cards');
+  if(!cards){cards=document.createElement('div');cards.className='mobile-cards';contenedor.appendChild(cards);}
+  if(!filtered.length){cards.innerHTML='<div class="empty">Sin clientes registrados aún</div>';return;}
+  cards.innerHTML=filtered.map(c=>`
+    <div class="mobile-card">
+      <div class="mc-title" onclick="verCliente(${c.id})" style="cursor:pointer;">${c.nombre}</div>
+      <div class="mc-row"><span class="mc-label">Zona</span><span>${c.zona}</span></div>
+      <div class="mc-row"><span class="mc-label">Último retiro</span><span class="${diasClass(c.dias)}">${c.dias===999?'Sin retiros':c.dias+'d atrás'}</span></div>
+      <div class="mc-row"><span class="mc-label">Estado</span>${badgeEstado(c.dias)}</div>
+      <div class="mc-actions">
+        <button class="btn-sm" onclick="verCliente(${c.id})" style="background:#1a4a6b;color:#fff;border-color:#1a4a6b;">Ver</button>
+        <button class="btn-sm" onclick="irARetiro(${c.id})">+ Retiro</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderRetirosMobil(sorted){
+  const contenedor=document.getElementById('retiros-tbody').closest('.card');
+  let cards=contenedor.querySelector('.mobile-cards');
+  if(!cards){cards=document.createElement('div');cards.className='mobile-cards';contenedor.appendChild(cards);}
+  if(!sorted.length){cards.innerHTML='<div class="empty">Sin retiros</div>';return;}
+  cards.innerHTML=sorted.map(r=>{
+    const c=clientes.find(x=>String(x.id)===String(r.clienteId));
+    const cert=certificados.find(x=>String(x.retiroId)===String(r.id));
+    const items=Array.isArray(r.items)?r.items:[];
+    const folioTag=r.folio?`<span class="badge-folio">Acta ${r.folio}</span> `:'';
+    const sidrepTag=cert?.sidrep?`<span class="badge-sidrep-sm">SIDREP ${cert.sidrep}</span>`:'';
+    const verBtn=r.actaUrl?`<a href="${r.actaUrl}" target="_blank" class="btn-sm" style="background:#1a6e3c;color:#fff;border-color:#1a6e3c;text-decoration:none;">Ver acta</a>`:'';
+    return`<div class="mobile-card">
+      <div class="mc-title" onclick="verCliente(${r.clienteId})" style="cursor:pointer;">${c?c.nombre:'—'}</div>
+      <div class="mc-row"><span class="mc-label">Fecha</span><span>${r.fecha}</span></div>
+      <div class="mc-row"><span class="mc-label">Residuos</span><span style="font-size:11px;">${items.map(i=>`${i.tipo} (${i.cantidad} ${i.unidad})`).join(' · ')||'—'}</span></div>
+      ${(folioTag||sidrepTag)?`<div class="mc-row"><span>${folioTag}${sidrepTag}</span></div>`:''}
+      <div class="mc-actions">
+        ${verBtn}
+        <button class="btn-sm" onclick="generarActa('${r.id}')" style="background:#1a4a6b;color:#fff;border-color:#1a4a6b;">Acta</button>
+        <button class="btn-sm" onclick="abrirModalRetiro('${r.id}')">Editar</button>
+        <button class="btn-danger-sm" onclick="eliminarRetiro('${r.id}')">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
 // ── MODAL CONFIRMACIÓN ──────────────────────────────────────
 let _confirmCallback=null;
 function confirmar(titulo,msg,cb){
@@ -2727,6 +2819,9 @@ function exportarCSV(){
   URL.revokeObjectURL(url);
 }
 </script>
+<!-- TOAST -->
+<div id="toast"></div>
+
 <!-- MODAL CONFIRMACIÓN -->
 <div id="confirm-overlay">
   <div class="confirm-box">
