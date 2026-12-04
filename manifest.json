@@ -1,0 +1,24 @@
+{
+  "name": "SOSEIN — Gestión de Operaciones",
+  "short_name": "SOSEIN",
+  "description": "Gestión interna de retiros, clientes y flota de SOSEIN",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#174f3a",
+  "theme_color": "#174f3a",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
