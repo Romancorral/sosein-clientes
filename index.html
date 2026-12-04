@@ -34,7 +34,7 @@
 body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
 
 /* LOGIN */
-#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,#0f2b1a 0%,#1a4a6b 100%);}
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,#174f3a 0%,#0f3028 100%);}
 .login-card{background:var(--surface);border-radius:var(--radius-lg);padding:2rem;width:340px;max-width:90vw;box-shadow:var(--shadow-md);}
 .login-logo{display:flex;align-items:center;gap:10px;margin-bottom:1.5rem;}
 .login-title{font-size:16px;font-weight:600;}
@@ -298,7 +298,9 @@ tr:hover td{background:#f8fafc;}
 <div id="login-screen">
   <div class="login-card">
     <div class="login-logo">
-      <img src="/logo.png" style="height:52px;width:52px;object-fit:contain;">
+      <div style="width:52px;height:52px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;">
+        <img src="/logo.png" style="height:42px;width:42px;object-fit:contain;">
+      </div>
       <div>
         <div class="login-title">SOSEIN</div>
         <div style="font-size:11px;color:#888;">Gestión de operaciones</div>
