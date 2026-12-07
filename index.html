@@ -3062,7 +3062,7 @@ async function guardarFirma() {
   try {
     // Timeout de 15 segundos
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
     let res;
     try {
       res = await fetch(SCRIPT_URL, {
