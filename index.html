@@ -935,7 +935,7 @@ tr:hover td{background:#f8fafc;}
 </div>
 
 <script>
-const SCRIPT_URL = '/api/proxy';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzqeI2oSvDp-nzRZFCyDGznVBJ_ILR8vmadR9zZA0DdAtFbrwkpzDzVjZh4pxq-OPXU/exec';
 const ADMIN_PASS = 'sosein2024';
 const hoy = new Date().toISOString().split('T')[0];
 
@@ -3043,13 +3043,12 @@ function cerrarFirma() {
 }
 
 async function guardarFirma() {
-  alert('firmaVacia=' + firmaVacia + ' | retirosId=' + firmaRetirosId);
   if(firmaVacia) { toast('Dibuja una firma primero'); return; }
   const btn = document.getElementById('btn-guardar-firma');
   btn.textContent = 'Guardando...';
   btn.disabled = true;
 
-  // Comprimir firma al mínimo: 200x75 JPEG calidad 0.3 (~2KB)
+  // Comprimir firma: 200x75 JPEG calidad 0.3 (~2KB)
   const tmpCanvas = document.createElement('canvas');
   tmpCanvas.width = 200; tmpCanvas.height = 75;
   const tmpCtx = tmpCanvas.getContext('2d');
@@ -3060,27 +3059,19 @@ async function guardarFirma() {
   const base64 = dataUrl.split(',')[1];
 
   try {
-    // Timeout de 15 segundos
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 30000);
-    let res;
-    try {
-      res = await fetch(SCRIPT_URL, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'appendFirma', retirosId: firmaRetirosId, firmaBase64: base64 }),
-        signal: controller.signal
-      });
-    } finally {
-      clearTimeout(timeoutId);
-    }
-    const text = await res.text();
-    toast('DEBUG: ' + text.substring(0, 120));
-  } catch(e) {
-    if(e.name === 'AbortError') {
-      toast('❌ Timeout: Apps Script no respondió en 15s');
+    const res = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'appendFirma', retirosId: firmaRetirosId, firmaBase64: base64 })
+    });
+    const json = await res.json();
+    if(json.ok) {
+      toast('✅ Firma guardada en el acta');
+      cerrarFirma();
     } else {
-      toast('❌ Error: ' + e.name + ' - ' + e.message);
+      toast('❌ ' + (json.error || 'No se pudo guardar'));
     }
+  } catch(e) {
+    toast('❌ Error: ' + e.message);
   }
 
   btn.textContent = 'Guardar Firma';
