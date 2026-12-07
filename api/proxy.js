@@ -1,7 +1,18 @@
 // Vercel serverless function — proxy para Google Apps Script
+// bodyParser: false para recibir el body raw sin que Vercel lo parsee
+
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbzqeI2oSvDp-nzRZFCyDGznVBJ_ILR8vmadR9zZA0DdAtFbrwkpzDzVjZh4pxq-OPXU/exec';
 
-module.exports = async function handler(req, res) {
+function getRawBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', chunk => { data += chunk; });
+    req.on('end', () => resolve(data));
+    req.on('error', reject);
+  });
+}
+
+async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -20,16 +31,11 @@ module.exports = async function handler(req, res) {
         signal: controller.signal
       });
     } else {
-      // Vercel puede pasar body ya parseado como objeto, o como string — manejar ambos casos
-      const bodyStr = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
-      // Si body está vacío, leer el raw body del stream
-      if (!req.body || bodyStr === '{}' || bodyStr === 'null') {
-        return res.status(400).json({ ok: false, error: 'Body vacío: ' + JSON.stringify(req.body) });
-      }
+      const rawBody = await getRawBody(req);
       gasRes = await fetch(GAS_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: bodyStr,
+        body: rawBody,
         redirect: 'follow',
         signal: controller.signal
       });
@@ -42,4 +48,7 @@ module.exports = async function handler(req, res) {
     const msg = e.name === 'AbortError' ? 'Timeout esperando Apps Script' : e.message;
     return res.status(500).json({ ok: false, error: msg });
   }
-};
+}
+
+handler.config = { api: { bodyParser: false } };
+module.exports = handler;
