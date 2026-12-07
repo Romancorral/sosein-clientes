@@ -2822,7 +2822,7 @@ function confirmar(titulo,msg,cb){
   document.getElementById('confirm-msg').textContent=msg;
   _confirmCallback=cb;
   const okBtn=document.getElementById('confirm-ok-btn');
-  okBtn.onclick=()=>{cerrarConfirm();if(_confirmCallback)_confirmCallback();};
+  okBtn.onclick=()=>{const cb=_confirmCallback;cerrarConfirm();if(cb)cb();};
   document.getElementById('confirm-overlay').classList.add('open');
 }
 function cerrarConfirm(){document.getElementById('confirm-overlay').classList.remove('open');_confirmCallback=null;}
