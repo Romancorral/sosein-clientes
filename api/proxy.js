@@ -22,6 +22,10 @@ module.exports = async function handler(req, res) {
     } else {
       // Vercel puede pasar body ya parseado como objeto, o como string — manejar ambos casos
       const bodyStr = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+      // Si body está vacío, leer el raw body del stream
+      if (!req.body || bodyStr === '{}' || bodyStr === 'null') {
+        return res.status(400).json({ ok: false, error: 'Body vacío: ' + JSON.stringify(req.body) });
+      }
       gasRes = await fetch(GAS_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
