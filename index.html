@@ -1382,15 +1382,19 @@ function renderActas(){
     const ds = r.destinoSolidos||''; const dl = r.destinoLiquidos||'';
     const destino = ds&&dl&&ds!==dl ? `${ds} / ${dl}` : ds||dl||r.destino||'—';
     const folioTag = r.folio ? `<span class="badge-folio">Acta ${r.folio}</span>` : '<span style="color:#aaa;font-size:12px;">Sin folio</span>';
-    const actaBtn = r.actaUrl
-      ? `<a href="${r.actaUrl}" target="_blank" class="btn-sm" style="text-decoration:none;">Ver Acta ↗</a>`
-      : '<span style="color:#aaa;font-size:12px;">Sin acta</span>';
+    const verBtn = r.actaUrl
+      ? `<a href="${r.actaUrl}" target="_blank" class="btn-sm" style="text-decoration:none;margin-right:4px;">Ver ↗</a>`
+      : '';
+    const firmarBtn = r.actaUrl && r.id
+      ? `<button class="btn-sm" onclick="abrirFirma('${r.id}','${nombreCliente.replace(/'/g,"\\'")}','${r.actaUrl}')" style="background:#174f3a;color:#fff;border-color:#174f3a;">✍️ Firmar</button>`
+      : '';
+    const sinActa = !r.actaUrl ? '<span style="color:#aaa;font-size:12px;">Sin acta</span>' : '';
     return `<tr>
       <td style="font-size:12px;">${fecha}</td>
       <td style="font-weight:500;">${nombreCliente}</td>
       <td style="font-size:12px;">${destino}</td>
       <td>${folioTag}</td>
-      <td>${actaBtn}</td>
+      <td style="white-space:nowrap;">${verBtn}${firmarBtn}${sinActa}</td>
     </tr>`;
   }).join('');
 }
@@ -2947,6 +2951,124 @@ if ('serviceWorker' in navigator) {
       .catch(err => console.warn('SW error:', err));
   });
 }
+
+// ============================================================
+// FIRMA DIGITAL
+// ============================================================
+let firmaRetirosId = null;
+let firmaActaUrl = null;
+let firmaCliente = '';
+let firmaCanvas = null;
+let firmaCtx = null;
+let firmaDibujando = false;
+let firmaVacia = true;
+
+function abrirFirma(retirosId, clienteNombre, actaUrl) {
+  firmaRetirosId = retirosId;
+  firmaActaUrl = actaUrl;
+  firmaCliente = clienteNombre;
+  document.getElementById('firma-subtitle').textContent = clienteNombre;
+  const overlay = document.getElementById('modal-firma');
+  overlay.style.display = 'flex';
+  // Inicializar canvas
+  firmaCanvas = document.getElementById('firma-canvas');
+  firmaCtx = firmaCanvas.getContext('2d');
+  firmaVacia = true;
+  limpiarFirma();
+  // Ajustar resolución para retina
+  const rect = firmaCanvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  firmaCanvas.width = rect.width * dpr;
+  firmaCanvas.height = 180 * dpr;
+  firmaCtx.scale(dpr, dpr);
+  firmaCtx.strokeStyle = '#1a1a1a';
+  firmaCtx.lineWidth = 2.5;
+  firmaCtx.lineCap = 'round';
+  firmaCtx.lineJoin = 'round';
+  // Eventos mouse
+  firmaCanvas.onmousedown = e => { firmaDibujando = true; firmaIniciar(e.offsetX, e.offsetY); };
+  firmaCanvas.onmousemove = e => { if(firmaDibujando) firmaLinea(e.offsetX, e.offsetY); };
+  firmaCanvas.onmouseup = () => { firmaDibujando = false; firmaCtx.beginPath(); };
+  firmaCanvas.onmouseleave = () => { firmaDibujando = false; firmaCtx.beginPath(); };
+  // Eventos touch
+  firmaCanvas.ontouchstart = e => {
+    e.preventDefault();
+    const t = e.touches[0];
+    const r2 = firmaCanvas.getBoundingClientRect();
+    firmaDibujando = true;
+    firmaIniciar((t.clientX - r2.left) * (firmaCanvas.width / dpr / r2.width),
+                 (t.clientY - r2.top)  * (firmaCanvas.height / dpr / r2.height));
+  };
+  firmaCanvas.ontouchmove = e => {
+    e.preventDefault();
+    if(!firmaDibujando) return;
+    const t = e.touches[0];
+    const r2 = firmaCanvas.getBoundingClientRect();
+    firmaLinea((t.clientX - r2.left) * (firmaCanvas.width / dpr / r2.width),
+               (t.clientY - r2.top)  * (firmaCanvas.height / dpr / r2.height));
+  };
+  firmaCanvas.ontouchend = () => { firmaDibujando = false; firmaCtx.beginPath(); };
+}
+
+function firmaIniciar(x, y) {
+  firmaCtx.beginPath();
+  firmaCtx.moveTo(x, y);
+  if(firmaVacia) {
+    firmaVacia = false;
+    document.getElementById('firma-hint').style.display = 'none';
+  }
+}
+
+function firmaLinea(x, y) {
+  firmaCtx.lineTo(x, y);
+  firmaCtx.stroke();
+  firmaCtx.beginPath();
+  firmaCtx.moveTo(x, y);
+}
+
+function limpiarFirma() {
+  if(!firmaCanvas) {
+    firmaCanvas = document.getElementById('firma-canvas');
+    firmaCtx = firmaCanvas.getContext('2d');
+  }
+  firmaCtx.clearRect(0, 0, firmaCanvas.width, firmaCanvas.height);
+  firmaVacia = true;
+  document.getElementById('firma-hint').style.display = 'block';
+}
+
+function cerrarFirma() {
+  document.getElementById('modal-firma').style.display = 'none';
+  firmaRetirosId = null;
+  firmaActaUrl = null;
+}
+
+async function guardarFirma() {
+  if(firmaVacia) { toast('Dibuja una firma primero'); return; }
+  const btn = document.getElementById('btn-guardar-firma');
+  btn.textContent = 'Guardando...';
+  btn.disabled = true;
+  try {
+    // Exportar canvas como PNG base64 (solo el contenido, sin fondo blanco extra)
+    const dataUrl = firmaCanvas.toDataURL('image/png');
+    const base64 = dataUrl.split(',')[1];
+    const res = await fetch(GAS_URL, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ action: 'appendFirma', retirosId: firmaRetirosId, firmaBase64: base64 })
+    });
+    const json = await res.json();
+    if(json.ok) {
+      toast('✅ Firma guardada en el acta');
+      cerrarFirma();
+    } else {
+      toast('Error: ' + (json.error || 'No se pudo guardar'));
+    }
+  } catch(e) {
+    toast('Error de conexión: ' + e.message);
+  }
+  btn.textContent = 'Guardar Firma';
+  btn.disabled = false;
+}
 </script>
 <!-- TOAST -->
 <div id="toast"></div>
@@ -2982,5 +3104,37 @@ if ('serviceWorker' in navigator) {
     </div>
   </div>
 </div>
+
+<!-- MODAL FIRMA DIGITAL -->
+<div class="modal-overlay" id="modal-firma" style="display:none;align-items:center;justify-content:center;">
+  <div class="modal" style="width:min(480px,96vw);padding:0;overflow:hidden;">
+    <div style="background:linear-gradient(90deg,#174f3a,#1a5e48);padding:16px 20px;display:flex;align-items:center;gap:10px;">
+      <span style="font-size:18px;">✍️</span>
+      <div>
+        <div style="color:#fff;font-weight:600;font-size:14px;">Firma del Cliente</div>
+        <div id="firma-subtitle" style="color:rgba(255,255,255,0.75);font-size:11px;margin-top:1px;">Dibuja tu firma en el recuadro</div>
+      </div>
+      <button onclick="cerrarFirma()" style="margin-left:auto;background:rgba(255,255,255,0.15);border:none;color:#fff;width:28px;height:28px;border-radius:6px;cursor:pointer;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;">×</button>
+    </div>
+    <div style="padding:18px 20px;">
+      <div style="font-size:11px;color:#6b7280;margin-bottom:8px;">Firma con tu dedo (móvil) o con el mouse (computador):</div>
+      <div style="border:2px dashed #d1d5db;border-radius:10px;overflow:hidden;position:relative;background:#fafafa;touch-action:none;">
+        <canvas id="firma-canvas" width="440" height="180" style="display:block;width:100%;cursor:crosshair;touch-action:none;"></canvas>
+        <div id="firma-hint" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#9ca3af;font-size:12px;pointer-events:none;text-align:center;line-height:1.5;">
+          <div style="font-size:28px;margin-bottom:4px;">✍️</div>
+          Firma aquí
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
+        <button onclick="limpiarFirma()" style="background:none;border:1px solid #d1d5db;color:#6b7280;padding:7px 14px;border-radius:8px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;">🗑 Borrar</button>
+        <div style="display:flex;gap:8px;">
+          <button onclick="cerrarFirma()" style="background:none;border:1px solid #d1d5db;color:#6b7280;padding:7px 16px;border-radius:8px;font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;">Cancelar</button>
+          <button id="btn-guardar-firma" onclick="guardarFirma()" style="background:linear-gradient(90deg,#174f3a,#1a5e48);color:#fff;border:none;padding:7px 20px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;">Guardar Firma</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
