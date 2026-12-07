@@ -445,15 +445,6 @@ tr:hover td{background:#f8fafc;}
       <div class="form-grid"><div class="field"><label>Km actuales</label><input id="cam-km" type="number" placeholder="Ej: 15914"></div><div class="field"><label>Km próxima mantención</label><input id="cam-proxima" type="number" placeholder="Ej: 20000"></div></div>
       <button class="btn-green" id="btn-agregar-camion" onclick="agregarCamion()">Agregar camión</button>
     </div>
-    <div class="section-title">Responsables (Checklist)</div>
-    <div id="msg-resp" class="success-msg">Responsable agregado.</div>
-    <div class="form-card">
-      <div class="form-grid">
-        <div class="field"><label>Nombre del responsable</label><input id="resp-nombre" type="text" placeholder="Ej: Rodrigo Vargas"></div>
-        <div style="display:flex;align-items:flex-end;"><button class="btn-green" id="btn-agregar-resp" onclick="agregarResponsable()">Agregar responsable</button></div>
-      </div>
-    </div>
-    <div class="card"><table><thead><tr><th style="width:70%;">Nombre</th><th style="width:30%;">Acción</th></tr></thead><tbody id="responsables-tbody"><tr><td colspan="2" class="loading">Cargando...</td></tr></tbody></table></div>
     <div class="section-title" style="margin-top:1.5rem;">Choferes (Actas de retiro)</div>
     <div id="msg-chofer" class="success-msg">Chofer agregado.</div>
     <div class="form-card">
@@ -577,7 +568,17 @@ tr:hover td{background:#f8fafc;}
 
 <!-- CONFIGURACIÓN -->
 <div id="tab-config" class="section">
-  <div class="section-title">Destinos</div>
+  <div class="section-title">Responsables (Checklist)</div>
+  <div id="msg-resp" class="success-msg">Responsable agregado.</div>
+  <div class="form-card">
+    <div class="form-grid">
+      <div class="field"><label>Nombre del responsable</label><input id="resp-nombre" type="text" placeholder="Ej: Rodrigo Vargas"></div>
+      <div style="display:flex;align-items:flex-end;"><button class="btn-green" id="btn-agregar-resp" onclick="agregarResponsable()">Agregar responsable</button></div>
+    </div>
+  </div>
+  <div class="card"><table><thead><tr><th style="width:70%;">Nombre</th><th style="width:30%;">Acción</th></tr></thead><tbody id="responsables-tbody"><tr><td colspan="2" class="loading">Cargando...</td></tr></tbody></table></div>
+
+  <div class="section-title" style="margin-top:1.5rem;">Destinos</div>
   <div id="msg-destino" class="success-msg">Destino guardado.</div>
   <div class="form-card">
     <div class="form-grid three">
@@ -794,6 +795,25 @@ tr:hover td{background:#f8fafc;}
     <div class="card"><table><thead><tr><th style="width:15%;">Fecha</th><th style="width:25%;">Relator</th><th style="width:30%;">Receptor</th><th style="width:30%;">Acción</th></tr></thead><tbody id="charlas-tbody"><tr><td colspan="4" class="loading">Cargando...</td></tr></tbody></table></div>
   </div>
 
+<!-- MIS ACTAS (vista responsables) -->
+<div id="tab-actas" class="section">
+  <div class="section-title">Mis Actas de Retiro</div>
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:12%;">Fecha</th>
+          <th style="width:28%;">Cliente</th>
+          <th style="width:20%;">Destino</th>
+          <th style="width:15%;">Folio Acta</th>
+          <th style="width:25%;">Acción</th>
+        </tr>
+      </thead>
+      <tbody id="actas-tbody"><tr><td colspan="5" class="loading">Cargando...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
 <!-- modal-ver-cliente reemplazado por modal-ficha-overlay -->
 <!-- MODAL CERTIFICADO -->
 <div class="modal-overlay" id="modal-certificado">
@@ -962,7 +982,7 @@ if(unidades.length) nextUnidadId = Math.max(...unidades.map(x=>parseInt(x.id)||0
     if(relatores.length) nextRelatorId = Math.max(...relatores.map(x=>parseInt(x.id)||0))+1;
     if(charlas.length) nextCharlaId = Math.max(...charlas.map(x=>parseInt(x.id)||0))+1;
     if(retiros.length) nextFolio = Math.max(...retiros.map(x=>parseInt(x.folio)||0))+1;
-    renderPanel(); renderFlota(); renderResponsables(); renderChoferes(); renderRelatores(); renderCharlas(); renderDestinos(); renderResiduos(); renderUnidades(); actualizarTiposResiduo(); actualizarSelectUnidades();
+    renderPanel(); renderFlota(); renderResponsables(); renderChoferes(); renderRelatores(); renderCharlas(); renderDestinos(); renderResiduos(); renderUnidades(); actualizarTiposResiduo(); actualizarSelectUnidades(); renderActas();
     actualizarSelectsChecklist();
     actualizarSelectsRetiro();
     actualizarSelectsCharla();
@@ -1003,7 +1023,7 @@ function iniciarApp() {
     cargarDatos();
     setTimeout(()=>showTab('panel',nav.querySelector('.nav-btn')),100);
   } else {
-    nav.innerHTML=`<button class="nav-btn special active" onclick="showTab('checklist',this)">✅ Checklist</button><div class="nav-divider"></div><button class="nav-btn special" onclick="showTab('charla',this)">📋 Charla 5min</button>`;
+    nav.innerHTML=`<button class="nav-btn special active" onclick="showTab('checklist',this)">✅ Checklist</button><div class="nav-divider"></div><button class="nav-btn special" onclick="showTab('charla',this)">📋 Charla 5min</button><div class="nav-divider"></div><button class="nav-btn special" onclick="showTab('actas',this)">📄 Mis Actas</button>`;
     cargarDatos();
     setTimeout(()=>showTab('checklist',nav.querySelector('.nav-btn')),100);
   }
@@ -1348,6 +1368,31 @@ function renderResponsables(){
   if(!responsables.length){tbody.innerHTML=`<tr><td colspan="2" class="empty">Sin responsables registrados</td></tr>`;return;}
   tbody.innerHTML=responsables.map(r=>`<tr><td style="font-weight:500;">${r.nombre}</td><td><button class="btn-danger-sm" onclick="eliminarResponsable('${r.id}')">Eliminar</button></td></tr>`).join('');
   actualizarSelectsChecklist();
+}
+
+function renderActas(){
+  const tbody=document.getElementById('actas-tbody');
+  if(!tbody) return;
+  const lista = [...retiros].sort((a,b)=>b.fecha?.localeCompare(a.fecha||'')||0);
+  if(!lista.length){tbody.innerHTML=`<tr><td colspan="5" class="empty">Sin retiros registrados</td></tr>`;return;}
+  tbody.innerHTML = lista.map(r=>{
+    const cl = clientes.find(c=>String(c.id)===String(r.clienteId));
+    const nombreCliente = cl ? cl.nombre : (r.clienteId||'—');
+    const fecha = r.fecha ? r.fecha.slice(0,10) : '—';
+    const ds = r.destinoSolidos||''; const dl = r.destinoLiquidos||'';
+    const destino = ds&&dl&&ds!==dl ? `${ds} / ${dl}` : ds||dl||r.destino||'—';
+    const folioTag = r.folio ? `<span class="badge-folio">Acta ${r.folio}</span>` : '<span style="color:#aaa;font-size:12px;">Sin folio</span>';
+    const actaBtn = r.actaUrl
+      ? `<a href="${r.actaUrl}" target="_blank" class="btn-sm" style="text-decoration:none;">Ver Acta ↗</a>`
+      : '<span style="color:#aaa;font-size:12px;">Sin acta</span>';
+    return `<tr>
+      <td style="font-size:12px;">${fecha}</td>
+      <td style="font-weight:500;">${nombreCliente}</td>
+      <td style="font-size:12px;">${destino}</td>
+      <td>${folioTag}</td>
+      <td>${actaBtn}</td>
+    </tr>`;
+  }).join('');
 }
 
 function abrirModal(id){
