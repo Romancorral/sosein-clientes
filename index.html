@@ -3048,24 +3048,63 @@ async function guardarFirma() {
   btn.textContent = 'Guardando...';
   btn.disabled = true;
   try {
-    // Exportar canvas como PNG base64 (solo el contenido, sin fondo blanco extra)
-    const dataUrl = firmaCanvas.toDataURL('image/png');
+    // Comprimir firma: escalar canvas a tamaño pequeño y exportar como JPEG calidad 0.5
+    const tmpCanvas = document.createElement('canvas');
+    tmpCanvas.width = 300;
+    tmpCanvas.height = 110;
+    const tmpCtx = tmpCanvas.getContext('2d');
+    tmpCtx.fillStyle = '#ffffff';
+    tmpCtx.fillRect(0, 0, 300, 110);
+    tmpCtx.drawImage(firmaCanvas, 0, 0, 300, 110);
+    const dataUrl = tmpCanvas.toDataURL('image/jpeg', 0.5);
     const base64 = dataUrl.split(',')[1];
-    const res = await fetch(SCRIPT_URL, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ action: 'appendFirma', retirosId: firmaRetirosId, firmaBase64: base64 }),
-      redirect: 'follow'
-    });
-    const json = await res.json();
+
+    // Verificar tamaño antes de enviar
+    const sizeKB = Math.round(base64.length * 0.75 / 1024);
+    console.log('Firma size KB:', sizeKB);
+
+    const payload = JSON.stringify({ action: 'appendFirma', retirosId: firmaRetirosId, firmaBase64: base64 });
+
+    let res;
+    try {
+      res = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: payload,
+        redirect: 'follow'
+      });
+    } catch(fetchErr) {
+      toast('❌ Error de red: ' + fetchErr.message);
+      btn.textContent = 'Guardar Firma';
+      btn.disabled = false;
+      return;
+    }
+
+    if(!res.ok) {
+      toast('❌ Error HTTP ' + res.status);
+      btn.textContent = 'Guardar Firma';
+      btn.disabled = false;
+      return;
+    }
+
+    let json;
+    try {
+      json = await res.json();
+    } catch(jsonErr) {
+      toast('❌ Respuesta inválida del servidor');
+      btn.textContent = 'Guardar Firma';
+      btn.disabled = false;
+      return;
+    }
+
     if(json.ok) {
       toast('✅ Firma guardada en el acta');
       cerrarFirma();
     } else {
-      toast('Error: ' + (json.error || 'No se pudo guardar'));
+      toast('❌ ' + (json.error || 'No se pudo guardar'));
     }
   } catch(e) {
-    toast('Error de conexión: ' + e.message);
+    toast('❌ Error inesperado: ' + e.message);
   }
   btn.textContent = 'Guardar Firma';
   btn.disabled = false;
