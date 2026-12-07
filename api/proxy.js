@@ -20,10 +20,12 @@ module.exports = async function handler(req, res) {
         signal: controller.signal
       });
     } else {
+      // Vercel puede pasar body ya parseado como objeto, o como string — manejar ambos casos
+      const bodyStr = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
       gasRes = await fetch(GAS_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(req.body),
+        body: bodyStr,
         redirect: 'follow',
         signal: controller.signal
       });
