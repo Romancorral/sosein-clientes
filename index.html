@@ -3043,6 +3043,7 @@ function cerrarFirma() {
 }
 
 async function guardarFirma() {
+  alert('firmaVacia=' + firmaVacia + ' | retirosId=' + firmaRetirosId);
   if(firmaVacia) { toast('Dibuja una firma primero'); return; }
   const btn = document.getElementById('btn-guardar-firma');
   btn.textContent = 'Guardando...';
