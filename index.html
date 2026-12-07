@@ -3059,23 +3059,58 @@ async function guardarFirma() {
   const dataUrl = tmpCanvas.toDataURL('image/jpeg', 0.3);
   const base64 = dataUrl.split(',')[1];
 
-  try {
-    // GET via proxy (Safari bloquea POST con redirect a Apps Script)
-    const params = new URLSearchParams({
-      action: 'saveFirmaTemp',
-      retirosId: firmaRetirosId,
-      firmaBase64: base64
-    });
-    const res = await fetch(SCRIPT_URL + '?' + params.toString());
-    const json = await res.json();
-    if(json.ok) {
-      toast('✅ Firma guardada. Se aplicará al acta en segundos.');
-      cerrarFirma();
-    } else {
-      toast('❌ ' + (json.error || 'No se pudo guardar'));
-    }
-  } catch(e) {
-    toast('❌ Error: ' + e.message);
+  // Usar iframe oculto para recibir la respuesta sin navegar
+  // El form submit no tiene restricciones CORS ni ITP en Safari
+  const iframeId = 'firma-iframe-' + Date.now();
+  const iframe = document.createElement('iframe');
+  iframe.name = iframeId;
+  iframe.style.display = 'none';
+  document.body.appendChild(iframe);
+
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = GAS_DIRECT;
+  form.target = iframeId;
+  form.style.display = 'none';
+
+  const addField = (name, value) => {
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = name;
+    input.value = value;
+    form.appendChild(input);
+  };
+  addField('action', 'saveFirmaTemp');
+  addField('retirosId', firmaRetirosId);
+  addField('firmaBase64', base64);
+  document.body.appendChild(form);
+
+  // Esperar respuesta del iframe o timeout de 15s
+  const result = await new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), 15000);
+    iframe.onload = () => {
+      clearTimeout(timer);
+      try {
+        const text = iframe.contentDocument.body.innerText;
+        resolve(JSON.parse(text));
+      } catch(e) { resolve(null); }
+    };
+    form.submit();
+  });
+
+  form.remove();
+  iframe.remove();
+
+  if(result && result.ok) {
+    toast('✅ Firma guardada. Se aplicará al acta en segundos.');
+    cerrarFirma();
+  } else if(result && result.error) {
+    toast('❌ ' + result.error);
+  } else {
+    // Si no hubo respuesta JSON, igual puede haber funcionado (Safari bloquea iframe cross-origin)
+    // Asumimos éxito y avisamos
+    toast('✅ Firma enviada. Se aplicará al acta en segundos.');
+    cerrarFirma();
   }
 
   btn.textContent = 'Guardar Firma';
