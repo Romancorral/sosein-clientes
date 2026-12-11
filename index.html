@@ -590,8 +590,18 @@ tr:hover td{background:#f8fafc;}
   <div class="card"><table><thead><tr><th style="width:50%;">Nombre</th><th style="width:20%;">Tipo</th><th style="width:30%;">Acción</th></tr></thead><tbody id="destinos-tbody"><tr><td colspan="3" class="loading">Cargando...</td></tr></tbody></table></div>
 
   <div class="section-title" style="margin-top:1.5rem;">Residuos</div>
-  <div style="font-size:12px;color:#666;margin-bottom:8px;">Lista fija de residuos con su tipo de tratamiento. Los retiros solo permiten elegir de esta lista.</div>
-  <div class="card"><table><thead><tr><th style="width:45%;">Residuo</th><th style="width:15%;">Estado</th><th style="width:40%;">Tratamiento</th></tr></thead><tbody id="residuos-tbody"><tr><td colspan="3" class="loading">Cargando...</td></tr></tbody></table></div>
+  <div id="msg-residuo" class="success-msg">Residuo guardado.</div>
+  <datalist id="lista-tratamientos"><option>VALORIZACIÓN ENERGÉTICA</option><option>DISPOSICIÓN FINAL</option><option>RECICLAJE</option><option>TRATAMIENTO DE EFLUENTES LÍQUIDOS</option><option>COMPOSTAJE</option><option>DESARME Y DESTRUCCIÓN DE CÁPSULAS</option><option>COPROCESO</option><option>RELLENO DE SEGURIDAD</option><option>PTR / COPROCESO</option><option>RECICLAJE / RELLENO DE SEGURIDAD</option><option>COPROCESO / REVALORIZACIÓN</option></datalist>
+  <div class="form-card">
+    <div class="form-grid">
+      <div class="field"><label>Nombre del residuo</label><input id="res-nombre" type="text" placeholder="Ej: Aguas contaminadas HC"></div>
+      <div class="field"><label>Estado</label><select id="res-estado"><option value="Sólido">Sólido</option><option value="Líquido">Líquido</option></select></div>
+      <div class="field"><label>Tratamiento</label><input id="res-tratamiento" type="text" list="lista-tratamientos" autocomplete="off" placeholder="Ej: COPROCESO"></div>
+      <div class="field"><label>% Revalorización</label><input id="res-pct" type="text" placeholder="Ej: 81% - 100%"></div>
+    </div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn-green" id="btn-agregar-res" onclick="agregarResiduo()">Agregar residuo</button><button class="btn-secondary-sm" id="btn-cargar-base" onclick="cargarResiduosBase()">Cargar residuos faltantes de la lista base</button></div>
+  </div>
+  <div class="card"><table><thead><tr><th style="width:36%;">Nombre</th><th style="width:10%;">Estado</th><th style="width:30%;">Tratamiento</th><th style="width:12%;">% Rev.</th><th style="width:12%;">Acción</th></tr></thead><tbody id="residuos-tbody"><tr><td colspan="5" class="loading">Cargando...</td></tr></tbody></table></div>
 
   <div class="section-title" style="margin-top:1.5rem;">Unidades</div>
   <div id="msg-unidad" class="success-msg">Unidad guardada.</div>
@@ -934,7 +944,8 @@ let currentUser = null;
 let currentRole = null;
 let clientes=[], retiros=[], camiones=[], responsables=[], choferes=[], relatores=[], charlas=[], destinos=[], residuos=[], unidades=[], certificados=[];
 let nextId=1, nextRetiroId=1, nextCamionId=1, nextRespId=1, nextChkId=1, nextChoferId=1, nextFolio=1, nextRelatorId=1, nextCharlaId=1, nextDestinoId=1, nextResiduoId=1, nextUnidadId=1;
-// CATÁLOGO ÚNICO DE RESIDUOS: solo se puede elegir de esta lista (sin repetidos), cada uno con su tratamiento
+// LISTA BASE de residuos (53, sin repetidos). La lista que usa la app vive en la hoja "Residuos" del Excel;
+// esta solo sirve para el botón "Cargar residuos faltantes de la lista base" en Configuración.
 const CATALOGO_RESIDUOS=[
   {nombre:"Filtros de aceites",estado:"Sólido",tratamiento:"RECICLAJE / RELLENO DE SEGURIDAD",pct:"41% - 60%"},
   {nombre:"EPP contaminado",estado:"Sólido",tratamiento:"COPROCESO",pct:"81% - 100%"},
@@ -1015,11 +1026,12 @@ const [c, r, cam, resp, chof, rel, cha, dest, res, unid, mant, cert] = [d.client
     relatores = Array.isArray(rel) ? rel.filter(x=>x.id) : [];
     charlas = Array.isArray(cha) ? cha.filter(x=>x.id) : [];
     destinos = Array.isArray(dest) ? dest.filter(x=>x.id) : [];
-residuos = CATALOGO_RESIDUOS.map((r,i)=>({id:i+1,...r}));
+residuos = Array.isArray(res) ? res.filter(x=>x.id) : [];
 unidades = Array.isArray(unid) ? unid.filter(x=>x.id) : [];
     mantenciones = Array.isArray(mant) ? mant : [];
     certificados = Array.isArray(cert) ? cert.filter(x=>x.id) : [];
 if(destinos.length) nextDestinoId = Math.max(...destinos.map(x=>parseInt(x.id)||0))+1;
+if(residuos.length) nextResiduoId = Math.max(...residuos.map(x=>parseInt(x.id)||0))+1;
 if(unidades.length) nextUnidadId = Math.max(...unidades.map(x=>parseInt(x.id)||0))+1;
     if(clientes.length) nextId = Math.max(...clientes.map(x=>parseInt(x.id)||0))+1;
     if(retiros.length) nextRetiroId = Math.max(...retiros.map(x=>parseInt(x.id)||0))+1;
@@ -2057,10 +2069,59 @@ function renderDestinos(){
 }
 
 // ---- CONFIGURACIÓN: RESIDUOS ----
+async function agregarResiduo(){
+  const nombre=document.getElementById("res-nombre").value.trim();
+  const estado=document.getElementById("res-estado").value;
+  const tratamiento=document.getElementById("res-tratamiento").value.trim();
+  const pct=document.getElementById("res-pct").value.trim();
+  if(!nombre){alert("Ingresa el nombre del residuo.");return;}
+  if(residuos.some(r=>(r.nombre||"").toLowerCase().trim()===nombre.toLowerCase())){alert("Ese residuo ya existe en la lista.");return;}
+  const btn=document.getElementById("btn-agregar-res");
+  btn.disabled=true;
+  try{
+    const res={id:nextResiduoId++,nombre,estado,tratamiento,pct};
+    await apiPost({action:'saveResiduo',...res});
+    residuos.push(res);
+    document.getElementById("res-nombre").value="";
+    document.getElementById("res-tratamiento").value="";
+    document.getElementById("res-pct").value="";
+    showMsg("msg-residuo");renderResiduos();actualizarTiposResiduo();
+  }catch(e){alert("Error al guardar.");}
+  btn.disabled=false;
+}
+async function eliminarResiduo(id){
+  if(!confirm("¿Eliminar este residuo?"))return;
+  try{await apiPost({action:'deleteResiduo',id});residuos=residuos.filter(r=>String(r.id)!==String(id));renderResiduos();actualizarTiposResiduo();}
+  catch(e){alert("Error al eliminar.");}
+}
+// Carga al Excel solo los residuos de la lista base que aún no están (no duplica)
+async function cargarResiduosBase(){
+  const existentes=new Set(residuos.map(r=>(r.nombre||"").toLowerCase().trim()));
+  const faltan=CATALOGO_RESIDUOS.filter(r=>!existentes.has(r.nombre.toLowerCase()));
+  if(!faltan.length){alert("La hoja ya tiene todos los residuos de la lista base.");return;}
+  if(!confirm("Se agregarán "+faltan.length+" residuos al Excel. ¿Continuar?"))return;
+  const btn=document.getElementById("btn-cargar-base");
+  btn.disabled=true;
+  let ok=0;
+  try{
+    for(const r of faltan){
+      btn.textContent="Cargando "+(ok+1)+" de "+faltan.length+"...";
+      const res={id:nextResiduoId++,...r};
+      await apiPost({action:'saveResiduo',...res});
+      residuos.push(res);
+      ok++;
+    }
+    showMsg("msg-residuo");
+  }catch(e){alert("Se cargaron "+ok+" de "+faltan.length+". Vuelve a apretar el botón para cargar el resto.");}
+  btn.disabled=false;
+  btn.textContent="Cargar residuos faltantes de la lista base";
+  renderResiduos();actualizarTiposResiduo();
+}
 function renderResiduos(){
   const tb=document.getElementById("residuos-tbody");
   if(!tb)return;
-  tb.innerHTML=[...residuos].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es")).map(r=>`<tr><td>${r.nombre}</td><td>${r.estado||"—"}</td><td>${r.tratamiento||"—"}</td></tr>`).join("");
+  if(!residuos.length){tb.innerHTML='<tr><td colspan="5" class="empty">Sin residuos registrados</td></tr>';return;}
+  tb.innerHTML=[...residuos].sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),"es")).map(r=>`<tr><td>${r.nombre}</td><td>${r.estado||'—'}</td><td>${r.tratamiento||'—'}</td><td>${r.pct||'—'}</td><td><button class="btn-danger-sm" onclick="eliminarResiduo(${r.id})">Eliminar</button></td></tr>`).join('');
 }
 
 // ---- CONFIGURACIÓN: UNIDADES ----
@@ -2156,9 +2217,9 @@ async function guardarCharla(){
 // CERTIFICADO
 function buscarResiduo(tipo) {
   const key = (tipo||'').toLowerCase().trim();
-  let r = CATALOGO_RESIDUOS.find(x=>x.nombre.toLowerCase()===key);
-  if(!r && RESIDUOS_ALIAS[key]) r = CATALOGO_RESIDUOS.find(x=>x.nombre===RESIDUOS_ALIAS[key]);
-  return r ? {tratamiento:r.tratamiento,pct:r.pct||''} : null;
+  const buscar = k => residuos.find(x=>(x.nombre||'').toLowerCase().trim()===k);
+  const r = buscar(key) || (RESIDUOS_ALIAS[key] ? buscar(RESIDUOS_ALIAS[key].toLowerCase()) : null);
+  return r ? {tratamiento:r.tratamiento||'',pct:r.pct||''} : null;
 }
 
 function abrirModalCertificado(id) {
