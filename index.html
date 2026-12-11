@@ -382,7 +382,7 @@ tr:hover td{background:#f8fafc;}
       <button class="btn-primary" id="btn-agregar-cliente" onclick="agregarCliente()">Agregar cliente</button>
     </div>
     <div class="section-title">Clientes registrados</div>
-    <div style="margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><input id="f-buscar-cliente" type="text" placeholder="Buscar cliente..." oninput="renderClientes()" style="width:100%;max-width:320px;font-size:13px;padding:8px 12px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;"><button class="btn-secondary-sm" onclick="abrirLimpiarClientes()">🧹 Clientes sin retiros</button></div>
+    <div style="margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><input id="f-buscar-cliente" type="text" placeholder="Buscar cliente..." oninput="renderClientes()" style="width:100%;max-width:320px;font-size:13px;padding:8px 12px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;"><button class="btn-secondary-sm" onclick="abrirLimpiarClientes()">🧹 Clientes sin retiros</button><button class="btn-secondary-sm" onclick="abrirArchivados()">📦 Archivados</button></div>
     <div class="card"><table><thead><tr><th style="width:22%;">Nombre</th><th style="width:10%;">Zona</th><th style="width:9%;">Tipo</th><th style="width:18%;">Contacto</th><th style="width:11%;">Encargado</th><th style="width:30%;">Acciones</th></tr></thead><tbody id="clientes-tbody"><tr><td colspan="6" class="loading">Cargando...</td></tr></tbody></table></div>
   </div>
 
@@ -834,13 +834,23 @@ tr:hover td{background:#f8fafc;}
   </div>
 </div>
 <!-- MODAL EDITAR CLIENTE -->
+<div class="modal-overlay" id="modal-archivados">
+  <div class="modal" style="width:860px;max-width:96vw;">
+    <div class="modal-title">Clientes archivados</div>
+    <input id="f-buscar-archivado" type="text" placeholder="Buscar archivado..." oninput="renderArchivados()" style="width:100%;max-width:320px;font-size:13px;padding:8px 12px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;margin-bottom:8px;">
+    <div id="archivados-info" style="font-size:12px;color:#666;margin-bottom:8px;"></div>
+    <div id="archivados-lista" style="max-height:55vh;overflow-y:auto;border:1px solid #e5e7eb;border-radius:8px;"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:12px;"><button class="btn-secondary-sm" onclick="cerrarArchivados()">Cerrar</button></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-limpiar">
   <div class="modal" style="width:620px;max-width:94vw;">
     <div class="modal-title">Clientes sin retiros</div>
     <div id="limpiar-info" style="font-size:12px;color:#666;margin-bottom:10px;"></div>
     <div style="display:flex;gap:8px;margin-bottom:8px;"><button class="btn-secondary-sm" onclick="limpiarMarcar(true)">Marcar todos</button><button class="btn-secondary-sm" onclick="limpiarMarcar(false)">Desmarcar todos</button></div>
     <div id="limpiar-lista" style="max-height:50vh;overflow-y:auto;border:1px solid #e5e7eb;border-radius:8px;"></div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><button class="btn-secondary-sm" onclick="cerrarLimpiarClientes()">Cerrar</button><button class="btn-danger-sm" id="btn-limpiar-eliminar" onclick="eliminarClientesSeleccionados()" disabled>Eliminar seleccionados</button></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><button class="btn-secondary-sm" onclick="cerrarLimpiarClientes()">Cerrar</button><button class="btn-green" id="btn-limpiar-archivar" onclick="archivarClientesSeleccionados()" disabled>Archivar seleccionados</button></div>
   </div>
 </div>
 
@@ -952,7 +962,7 @@ const hoy = new Date().toISOString().split('T')[0];
 
 let currentUser = null;
 let currentRole = null;
-let clientes=[], retiros=[], camiones=[], responsables=[], choferes=[], relatores=[], charlas=[], destinos=[], residuos=[], unidades=[], certificados=[];
+let clientesArchivados=[], clientes=[], retiros=[], camiones=[], responsables=[], choferes=[], relatores=[], charlas=[], destinos=[], residuos=[], unidades=[], certificados=[];
 let nextId=1, nextRetiroId=1, nextCamionId=1, nextRespId=1, nextChkId=1, nextChoferId=1, nextFolio=1, nextRelatorId=1, nextCharlaId=1, nextDestinoId=1, nextResiduoId=1, nextUnidadId=1;
 const RESIDUOS_ALIAS={'aceites usados':'Aceites lubricantes usados','lubricantes usados':'Aceites lubricantes usados'};
 let itemsActuales=[], camionSeleccionado=null, mantenciones=[];
@@ -971,7 +981,8 @@ async function cargarDatos() {
   try {
     const d = await apiGet('getAllData');
 const [c, r, cam, resp, chof, rel, cha, dest, res, unid, mant, cert] = [d.clientes, d.retiros, d.camiones, d.responsables, d.choferes, d.relatores, d.charlas, d.destinos||[], d.residuos||[], d.unidades||[], d.mantenciones||[], d.certificados||[]];
-    clientes = c.filter(x=>x.id);
+    clientes = c.filter(x=>x.id&&String(x.archivado||'')!=='1');
+    clientesArchivados = c.filter(x=>x.id&&String(x.archivado||'')==='1');
     retiros = r.filter(x=>x.id);
     camiones = Array.isArray(cam) ? cam.filter(x=>x.id) : [];
     responsables = Array.isArray(resp) ? resp.filter(x=>x.id) : [];
@@ -1219,8 +1230,12 @@ async function agregarCliente() {
   btn.disabled=false;btn.innerHTML='Agregar cliente';
 }
 
-// ---- LIMPIAR CLIENTES SIN RETIROS ----
+// ---- ARCHIVAR CLIENTES SIN RETIROS ----
 let _sinRetiros=[];
+async function setArchivadoCliente(id,archivado){
+  const r=await apiPost({action:'archivarCliente',id,archivado:archivado?'1':''});
+  if(!r||!r.ok) throw new Error('El Apps Script no respondió ok');
+}
 function abrirLimpiarClientes(){
   _sinRetiros=clientes.filter(c=>diasDesdeUltimoRetiro(c.id)===999).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
   renderLimpiarClientes();
@@ -1229,36 +1244,71 @@ function abrirLimpiarClientes(){
 function cerrarLimpiarClientes(){document.getElementById('modal-limpiar').classList.remove('open');}
 function renderLimpiarClientes(){
   document.getElementById('limpiar-info').textContent=_sinRetiros.length
-    ? _sinRetiros.length+' de '+clientes.length+' clientes no tienen ningún retiro registrado. Marca los que quieras eliminar (no se puede deshacer).'
-    : 'Todos los clientes tienen al menos un retiro.';
+    ? _sinRetiros.length+' de '+clientes.length+' clientes no tienen ningún retiro registrado. Marca los que quieras archivar: no se borran, quedan en la lista de Archivados y se pueden restaurar.'
+    : 'Todos los clientes activos tienen al menos un retiro.';
   document.getElementById('limpiar-lista').innerHTML=_sinRetiros.map((c,i)=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid #f0f0ec;cursor:pointer;"><input type="checkbox" class="chk-limpiar" data-i="${i}" onchange="actualizarBotonLimpiar()"><span style="flex:1;font-size:12px;font-weight:500;">${c.nombre}</span><span style="font-size:11px;color:#888;">${c.zona&&c.zona!=='0'?c.zona:''}</span></label>`).join('');
   actualizarBotonLimpiar();
 }
 function limpiarMarcar(v){document.querySelectorAll('.chk-limpiar').forEach(x=>x.checked=v);actualizarBotonLimpiar();}
 function actualizarBotonLimpiar(){
   const n=document.querySelectorAll('.chk-limpiar:checked').length;
-  const b=document.getElementById('btn-limpiar-eliminar');
-  b.textContent=n?`Eliminar seleccionados (${n})`:'Eliminar seleccionados';
+  const b=document.getElementById('btn-limpiar-archivar');
+  b.textContent=n?`Archivar seleccionados (${n})`:'Archivar seleccionados';
   b.disabled=!n;
 }
-function eliminarClientesSeleccionados(){
-  const sel=[...document.querySelectorAll('.chk-limpiar:checked')].map(x=>_sinRetiros[parseInt(x.dataset.i)]).filter(Boolean);
+function archivarClientesSeleccionados(){
+  const porId=new Map();
+  [...document.querySelectorAll('.chk-limpiar:checked')].forEach(x=>{const c=_sinRetiros[parseInt(x.dataset.i)];if(c)porId.set(String(c.id),c);});
+  const sel=[...porId.values()];
   if(!sel.length)return;
-  confirmar("¿Eliminar "+sel.length+" cliente"+(sel.length>1?"s":"")+"?","Se eliminarán del Excel y no se puede deshacer.",async()=>{
-    const btn=document.getElementById('btn-limpiar-eliminar');
+  confirmar("¿Archivar "+sel.length+" cliente"+(sel.length>1?"s":"")+"?","Saldrán de la lista de clientes y quedarán en Archivados, con todos sus datos. Se pueden restaurar cuando quieras.",async()=>{
+    const btn=document.getElementById('btn-limpiar-archivar');
     btn.disabled=true;
     let ok=0;
     try{
       for(const c of sel){
-        btn.textContent=`Eliminando ${ok+1} de ${sel.length}...`;
-        await apiPost({action:'deleteCliente',id:c.id});
-        const k=clientes.indexOf(c); if(k>=0) clientes.splice(k,1);
+        btn.textContent=`Archivando ${ok+1} de ${sel.length}...`;
+        await setArchivadoCliente(c.id,true);
+        const mover=clientes.filter(x=>String(x.id)===String(c.id));
+        mover.forEach(x=>{x.archivado='1';clientesArchivados.push(x);});
+        clientes=clientes.filter(x=>String(x.id)!==String(c.id));
         ok++;
       }
-    }catch(e){alert("Se eliminaron "+ok+" de "+sel.length+". Vuelve a intentar con el resto.");}
+    }catch(e){alert("Se archivaron "+ok+" de "+sel.length+". No se pudo seguir: revisa que el Apps Script esté actualizado y vuelve a intentar.");}
     renderClientes();renderPanel();
     abrirLimpiarClientes();
   });
+}
+
+// ---- LISTA DE ARCHIVADOS ----
+function abrirArchivados(){
+  document.getElementById('f-buscar-archivado').value='';
+  renderArchivados();
+  document.getElementById('modal-archivados').classList.add('open');
+}
+function cerrarArchivados(){document.getElementById('modal-archivados').classList.remove('open');}
+function renderArchivados(){
+  const buscar=document.getElementById('f-buscar-archivado').value.toLowerCase().trim();
+  const v=x=>x&&String(x).trim()&&String(x).trim()!=='0'?x:'—';
+  const lista=[...clientesArchivados]
+    .filter(c=>!buscar||String(c.nombre).toLowerCase().includes(buscar)||String(c.rut||'').toLowerCase().includes(buscar)||String(c.contacto||'').toLowerCase().includes(buscar))
+    .sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
+  document.getElementById('archivados-info').textContent=clientesArchivados.length
+    ? lista.length+' de '+clientesArchivados.length+' clientes archivados'
+    : 'No hay clientes archivados.';
+  document.getElementById('archivados-lista').innerHTML=lista.map(c=>`<div style="display:grid;grid-template-columns:2fr 1.2fr 1.2fr 1.6fr auto;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid #f0f0ec;font-size:12px;">
+    <div><div style="font-weight:500;">${c.nombre}</div><div style="font-size:11px;color:#888;">${v(c.zona)} · ${v(c.rut)}</div></div>
+    <div>${v(c.contacto)}</div><div>${v(c.telefono)}</div><div style="word-break:break-all;">${v(c.email)}</div>
+    <button class="btn-secondary-sm" onclick="restaurarCliente('${c.id}')">Restaurar</button></div>`).join('');
+}
+async function restaurarCliente(id){
+  try{
+    await setArchivadoCliente(id,false);
+    const mover=clientesArchivados.filter(x=>String(x.id)===String(id));
+    mover.forEach(x=>{x.archivado='';clientes.push(x);});
+    clientesArchivados=clientesArchivados.filter(x=>String(x.id)!==String(id));
+    renderArchivados();renderClientes();renderPanel();
+  }catch(e){alert("No se pudo restaurar. Revisa que el Apps Script esté actualizado.");}
 }
 
 async function eliminarCliente(id){
