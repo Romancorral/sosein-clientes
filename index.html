@@ -997,7 +997,7 @@ unidades = Array.isArray(unid) ? unid.filter(x=>x.id) : [];
 if(destinos.length) nextDestinoId = Math.max(...destinos.map(x=>parseInt(x.id)||0))+1;
 if(residuos.length) nextResiduoId = Math.max(...residuos.map(x=>parseInt(x.id)||0))+1;
 if(unidades.length) nextUnidadId = Math.max(...unidades.map(x=>parseInt(x.id)||0))+1;
-    if(clientes.length) nextId = Math.max(...clientes.map(x=>parseInt(x.id)||0))+1;
+    {const todos=[...clientes,...clientesArchivados]; if(todos.length) nextId = Math.max(...todos.map(x=>parseInt(x.id)||0))+1;}
     if(retiros.length) nextRetiroId = Math.max(...retiros.map(x=>parseInt(x.id)||0))+1;
     if(camiones.length) nextCamionId = Math.max(...camiones.map(x=>parseInt(x.id)||0))+1;
     if(responsables.length) nextRespId = Math.max(...responsables.map(x=>parseInt(x.id)||0))+1;
@@ -1217,6 +1217,15 @@ async function agregarCliente() {
   const direccion=document.getElementById("c-direccion").value.trim();
   const encargado=document.getElementById("c-encargado").value;
   if(!nombre||!zona||!tipo){alert("Completa nombre, zona y tipo.");return;}
+  // ¿Ya existe entre los archivados? (mismo nombre o mismo RUT)
+  const normRut=s=>String(s||"").replace(/[^0-9kK]/g,"").toLowerCase();
+  const rutN=normRut(rut);
+  const arch=clientesArchivados.find(a=>String(a.nombre).toLowerCase().trim()===nombre.toLowerCase()||(rutN.length>3&&normRut(a.rut)===rutN));
+  if(arch&&confirm("«"+arch.nombre+"» ya está en Archivados.\n\nAceptar = restaurarlo (no se crea uno nuevo)\nCancelar = seguir y crear uno nuevo")){
+    await restaurarCliente(arch.id);
+    alert("Cliente restaurado: "+arch.nombre);
+    return;
+  }
   const btn=document.getElementById("btn-agregar-cliente");
   btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Guardando...';
   try{
