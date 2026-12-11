@@ -382,6 +382,7 @@ tr:hover td{background:#f8fafc;}
       <div class="form-grid three"><div class="field"><label>Zona</label><datalist id="lista-zonas"><option>Copiapó</option><option>La Serena</option><option>Coquimbo</option><option>Ovalle</option><option>Vallenar</option></datalist><input id="c-zona" list="lista-zonas" placeholder="Zona o ciudad..." autocomplete="off" style="font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;"></div><div class="field"><label>Tipo de residuo</label><select id="c-tipo"><option value="">Seleccionar</option><option>Sólidos</option><option>Aceites</option><option>Mixto</option></select></div><div class="field"><label>Unidad habitual</label><select id="c-unidad"><option value="">Seleccionar</option><option>Toneladas</option><option>Tambores</option><option>Pallets</option><option>Litros</option></select></div></div>
       <div class="form-grid three"><div class="field"><label>Contacto</label><input id="c-contacto" type="text" placeholder="Nombre contacto"></div><div class="field"><label>Email</label><input id="c-email" type="email" placeholder="email@empresa.cl"></div><div class="field"><label>Teléfono</label><input id="c-telefono" type="text" placeholder="+56 9 ..."></div></div>
       <div class="form-grid three"><div class="field" style="grid-column:span 2;"><label>Dirección del retiro</label><input id="c-direccion" type="text" placeholder="Ej: Ruta 5 Norte km 456"></div><div class="field"><label>Encargado</label><select id="c-encargado"><option value="">Sin asignar</option><option>Roman Corral</option><option>Andrea Trujillo</option></select></div></div>
+      <div class="form-grid three"><div class="field"><label>Días para 'Por contactar'</label><input id="c-dias-contactar" type="number" min="1" placeholder="30 (por defecto)"></div><div class="field"><label>Días para 'Urgente'</label><input id="c-dias-urgente" type="number" min="1" placeholder="60 (por defecto)"></div></div>
       <button class="btn-primary" id="btn-agregar-cliente" onclick="agregarCliente()">Agregar cliente</button>
     </div>
     <div class="section-title">Clientes registrados</div>
@@ -868,6 +869,10 @@ tr:hover td{background:#f8fafc;}
       <div class="field"><label>Dirección</label><input id="modal-c-direccion" type="text" style="width:100%;font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;"></div>
       <div class="field"><label>Encargado</label><select id="modal-c-encargado" style="width:100%;font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;"><option value="">Sin asignar</option><option>Roman Corral</option><option>Andrea Trujillo</option></select></div>
     </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+      <div class="field"><label>Días para 'Por contactar'</label><input id="modal-c-dias-contactar" type="number" min="1" placeholder="30 (por defecto)" style="width:100%;font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;"></div>
+      <div class="field"><label>Días para 'Urgente'</label><input id="modal-c-dias-urgente" type="number" min="1" placeholder="60 (por defecto)" style="width:100%;font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;"></div>
+    </div>
     <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:12px;cursor:pointer;"><input type="checkbox" id="modal-c-noavisar"> No avisar <span style="font-size:11px;color:#888;">(no cuenta como urgente ni por contactar en el panel)</span></label>
     <input type="hidden" id="modal-c-id">
     <div class="modal-btns">
@@ -1053,11 +1058,21 @@ function diasDesdeUltimoRetiro(cId) {
   const ultima=r.map(x=>new Date(x.fecha)).sort((a,b)=>b-a)[0];
   return Math.round((new Date()-ultima)/86400000);
 }
-function estadoDias(d){return d>60?"urgente":d>30?"por contactar":"al día";}
-function badgeEstadoC(c){return c.est==="sin aviso"?`<span class="badge badge-gray">Sin aviso</span>`:badgeEstado(c.dias);}
-function diasClassC(c){return c.est==="sin aviso"?"":diasClass(c.dias);}
-function badgeEstado(d){const e=estadoDias(d);if(e==="urgente")return`<span class="badge badge-danger">Urgente</span>`;if(e==="por contactar")return`<span class="badge badge-warn">Por contactar</span>`;return`<span class="badge badge-ok">Al día</span>`;}
-function diasClass(d){return d>60?"dias-danger":d>30?"dias-warn":"dias-ok";}
+const DIAS_CONTACTAR_DEF=30, DIAS_URGENTE_DEF=60;
+function umbralesCliente(c){
+  let a=parseInt(c&&c.diasContactar,10), b=parseInt(c&&c.diasUrgente,10);
+  if(!(a>0))a=DIAS_CONTACTAR_DEF;
+  if(!(b>0))b=DIAS_URGENTE_DEF;
+  if(b<=a)b=a+1;
+  return {contactar:a,urgente:b};
+}
+function estadoCliente(c,d){
+  if(String(c.noAvisar||'')==='1')return 'sin aviso';
+  const u=umbralesCliente(c);
+  return d>u.urgente?"urgente":d>u.contactar?"por contactar":"al día";
+}
+function badgeEstadoC(c){const e=c.est;if(e==="sin aviso")return`<span class="badge badge-gray">Sin aviso</span>`;if(e==="urgente")return`<span class="badge badge-danger">Urgente</span>`;if(e==="por contactar")return`<span class="badge badge-warn">Por contactar</span>`;return`<span class="badge badge-ok">Al día</span>`;}
+function diasClassC(c){const e=c.est;return e==="sin aviso"?"":e==="urgente"?"dias-danger":e==="por contactar"?"dias-warn":"dias-ok";}
 function tipoBadge(t){return t==="Aceites"?`<span class="badge badge-info">${t}</span>`:`<span class="badge badge-gray">${t}</span>`;}
 
 function showTab(tab,btn) {
@@ -1086,7 +1101,7 @@ function renderPanel() {
     const d=diasDesdeUltimoRetiro(c.id);
     if(d===999)return false;
     return true;
-  }).map(c=>{const dias=diasDesdeUltimoRetiro(c.id);return {...c,dias,est:String(c.noAvisar||'')==='1'?'sin aviso':estadoDias(dias)};}).sort((a,b)=>b.dias-a.dias);
+  }).map(c=>{const dias=diasDesdeUltimoRetiro(c.id);return {...c,dias,est:estadoCliente(c,dias)};}).sort((a,b)=>b.dias-a.dias);
   // Los contadores y la alerta no dependen del filtro de estado; solo la lista de abajo
   const base=filtered;
   document.getElementById("m-total").textContent=base.length;
@@ -1205,14 +1220,17 @@ async function agregarCliente() {
   const telefono=document.getElementById("c-telefono").value.trim();
   const direccion=document.getElementById("c-direccion").value.trim();
   const encargado=document.getElementById("c-encargado").value;
+  const diasContactar=document.getElementById("c-dias-contactar").value.trim();
+  const diasUrgente=document.getElementById("c-dias-urgente").value.trim();
   if(!nombre||!zona||!tipo){alert("Completa nombre, zona y tipo.");return;}
+  if(diasContactar&&diasUrgente&&parseInt(diasUrgente,10)<=parseInt(diasContactar,10)){alert("'Urgente' debe ser mayor que 'Por contactar'.");return;}
   const btn=document.getElementById("btn-agregar-cliente");
   btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Guardando...';
   try{
-    const cliente={id:nextId++,nombre,rut,zona,tipo,unidad,contacto,email,telefono,direccion,encargado};
+    const cliente={id:nextId++,nombre,rut,zona,tipo,unidad,contacto,email,telefono,direccion,encargado,diasContactar,diasUrgente};
     await apiPost({action:'saveCliente',...cliente});
     clientes.push(cliente);
-    ["c-nombre","c-rut","c-contacto","c-email","c-telefono","c-direccion"].forEach(id=>document.getElementById(id).value="");
+    ["c-nombre","c-rut","c-contacto","c-email","c-telefono","c-direccion","c-dias-contactar","c-dias-urgente"].forEach(id=>document.getElementById(id).value="");
     ["c-zona","c-tipo","c-unidad","c-encargado"].forEach(id=>document.getElementById(id).value="");
     showMsg("msg-cliente");renderClientes();renderPanel();
   }catch(e){showMsg("err-cliente");}
@@ -1814,6 +1832,8 @@ function abrirModalCliente(id) {
   document.getElementById('modal-c-direccion').value=c.direccion||'';
   document.getElementById('modal-c-encargado').value=c.encargado||'';
   document.getElementById('modal-c-noavisar').checked=String(c.noAvisar||'')==='1';
+  document.getElementById('modal-c-dias-contactar').value=c.diasContactar||'';
+  document.getElementById('modal-c-dias-urgente').value=c.diasUrgente||'';
   document.getElementById('modal-cliente').classList.add('open');
 }
 
@@ -1834,6 +1854,9 @@ async function guardarEdicionCliente(){
   c.direccion=document.getElementById('modal-c-direccion').value.trim();
   c.encargado=document.getElementById('modal-c-encargado').value;
   c.noAvisar=document.getElementById('modal-c-noavisar').checked?'1':'';
+  c.diasContactar=document.getElementById('modal-c-dias-contactar').value.trim();
+  c.diasUrgente=document.getElementById('modal-c-dias-urgente').value.trim();
+  if(c.diasContactar&&c.diasUrgente&&parseInt(c.diasUrgente,10)<=parseInt(c.diasContactar,10)){alert("'Urgente' debe ser mayor que 'Por contactar'.");return;}
   try{
     await apiPost({action:'deleteCliente',id});
     await apiPost({action:'saveCliente',...c});
