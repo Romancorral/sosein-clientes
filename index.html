@@ -382,7 +382,7 @@ tr:hover td{background:#f8fafc;}
       <button class="btn-primary" id="btn-agregar-cliente" onclick="agregarCliente()">Agregar cliente</button>
     </div>
     <div class="section-title">Clientes registrados</div>
-    <div style="margin-bottom:10px;"><input id="f-buscar-cliente" type="text" placeholder="Buscar cliente..." oninput="renderClientes()" style="width:100%;max-width:320px;font-size:13px;padding:8px 12px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;"></div>
+    <div style="margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><input id="f-buscar-cliente" type="text" placeholder="Buscar cliente..." oninput="renderClientes()" style="width:100%;max-width:320px;font-size:13px;padding:8px 12px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;"><button class="btn-secondary-sm" onclick="abrirLimpiarClientes()">🧹 Clientes sin retiros</button></div>
     <div class="card"><table><thead><tr><th style="width:22%;">Nombre</th><th style="width:10%;">Zona</th><th style="width:9%;">Tipo</th><th style="width:18%;">Contacto</th><th style="width:11%;">Encargado</th><th style="width:30%;">Acciones</th></tr></thead><tbody id="clientes-tbody"><tr><td colspan="6" class="loading">Cargando...</td></tr></tbody></table></div>
   </div>
 
@@ -834,6 +834,16 @@ tr:hover td{background:#f8fafc;}
   </div>
 </div>
 <!-- MODAL EDITAR CLIENTE -->
+<div class="modal-overlay" id="modal-limpiar">
+  <div class="modal" style="width:620px;max-width:94vw;">
+    <div class="modal-title">Clientes sin retiros</div>
+    <div id="limpiar-info" style="font-size:12px;color:#666;margin-bottom:10px;"></div>
+    <div style="display:flex;gap:8px;margin-bottom:8px;"><button class="btn-secondary-sm" onclick="limpiarMarcar(true)">Marcar todos</button><button class="btn-secondary-sm" onclick="limpiarMarcar(false)">Desmarcar todos</button></div>
+    <div id="limpiar-lista" style="max-height:50vh;overflow-y:auto;border:1px solid #e5e7eb;border-radius:8px;"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><button class="btn-secondary-sm" onclick="cerrarLimpiarClientes()">Cerrar</button><button class="btn-danger-sm" id="btn-limpiar-eliminar" onclick="eliminarClientesSeleccionados()" disabled>Eliminar seleccionados</button></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-cliente">
   <div class="modal" style="width:500px;">
     <div class="modal-title">Editar cliente</div>
@@ -1207,6 +1217,48 @@ async function agregarCliente() {
     showMsg("msg-cliente");renderClientes();renderPanel();
   }catch(e){showMsg("err-cliente");}
   btn.disabled=false;btn.innerHTML='Agregar cliente';
+}
+
+// ---- LIMPIAR CLIENTES SIN RETIROS ----
+let _sinRetiros=[];
+function abrirLimpiarClientes(){
+  _sinRetiros=clientes.filter(c=>diasDesdeUltimoRetiro(c.id)===999).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
+  renderLimpiarClientes();
+  document.getElementById('modal-limpiar').classList.add('open');
+}
+function cerrarLimpiarClientes(){document.getElementById('modal-limpiar').classList.remove('open');}
+function renderLimpiarClientes(){
+  document.getElementById('limpiar-info').textContent=_sinRetiros.length
+    ? _sinRetiros.length+' de '+clientes.length+' clientes no tienen ningún retiro registrado. Marca los que quieras eliminar (no se puede deshacer).'
+    : 'Todos los clientes tienen al menos un retiro.';
+  document.getElementById('limpiar-lista').innerHTML=_sinRetiros.map((c,i)=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid #f0f0ec;cursor:pointer;"><input type="checkbox" class="chk-limpiar" data-i="${i}" onchange="actualizarBotonLimpiar()"><span style="flex:1;font-size:12px;font-weight:500;">${c.nombre}</span><span style="font-size:11px;color:#888;">${c.zona&&c.zona!=='0'?c.zona:''}</span></label>`).join('');
+  actualizarBotonLimpiar();
+}
+function limpiarMarcar(v){document.querySelectorAll('.chk-limpiar').forEach(x=>x.checked=v);actualizarBotonLimpiar();}
+function actualizarBotonLimpiar(){
+  const n=document.querySelectorAll('.chk-limpiar:checked').length;
+  const b=document.getElementById('btn-limpiar-eliminar');
+  b.textContent=n?`Eliminar seleccionados (${n})`:'Eliminar seleccionados';
+  b.disabled=!n;
+}
+function eliminarClientesSeleccionados(){
+  const sel=[...document.querySelectorAll('.chk-limpiar:checked')].map(x=>_sinRetiros[parseInt(x.dataset.i)]).filter(Boolean);
+  if(!sel.length)return;
+  confirmar("¿Eliminar "+sel.length+" cliente"+(sel.length>1?"s":"")+"?","Se eliminarán del Excel y no se puede deshacer.",async()=>{
+    const btn=document.getElementById('btn-limpiar-eliminar');
+    btn.disabled=true;
+    let ok=0;
+    try{
+      for(const c of sel){
+        btn.textContent=`Eliminando ${ok+1} de ${sel.length}...`;
+        await apiPost({action:'deleteCliente',id:c.id});
+        const k=clientes.indexOf(c); if(k>=0) clientes.splice(k,1);
+        ok++;
+      }
+    }catch(e){alert("Se eliminaron "+ok+" de "+sel.length+". Vuelve a intentar con el resto.");}
+    renderClientes();renderPanel();
+    abrirLimpiarClientes();
+  });
 }
 
 async function eliminarCliente(id){
