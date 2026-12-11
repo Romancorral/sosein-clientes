@@ -401,7 +401,7 @@ tr:hover td{background:#f8fafc;}
         <div class="item-row header"><span>Tipo de residuo</span><span>Cantidad</span><span>Unidad</span><span></span></div>
         <div id="items-body"><div class="items-empty">Agrega al menos un residuo</div></div>
         <div class="item-add">
-          <select id="new-tipo" style="font-size:12px;padding:5px 8px;border-radius:7px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;width:100%;"><option value="">Seleccionar residuo...</option></select>
+          <datalist id="tipos-residuo"></datalist><input id="new-tipo" list="tipos-residuo" placeholder="Escribe para buscar y elige de la lista..." autocomplete="off" onchange="validarTipoResiduo(this)" style="font-size:12px;padding:5px 8px;border-radius:7px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;width:100%;">
           <input id="new-cantidad" type="number" placeholder="0" min="0" step="0.1">
           <select id="new-unidad"><option>Tambores</option><option>Toneladas</option><option>Pallets</option><option>Litros</option><option>Unidades</option></select>
           <button class="btn-add-item" onclick="agregarItem()">+</button>
@@ -599,7 +599,7 @@ tr:hover td{background:#f8fafc;}
       <div class="field"><label>Tratamiento</label><input id="res-tratamiento" type="text" list="lista-tratamientos" autocomplete="off" placeholder="Ej: COPROCESO"></div>
       <div class="field"><label>% Revalorización</label><input id="res-pct" type="text" placeholder="Ej: 81% - 100%"></div>
     </div>
-    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn-green" id="btn-agregar-res" onclick="agregarResiduo()">Agregar residuo</button><button class="btn-secondary-sm" id="btn-cargar-base" onclick="cargarResiduosBase()">Cargar residuos faltantes de la lista base</button></div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn-green" id="btn-agregar-res" onclick="agregarResiduo()">Agregar residuo</button></div>
   </div>
   <div class="card"><table><thead><tr><th style="width:36%;">Nombre</th><th style="width:10%;">Estado</th><th style="width:30%;">Tratamiento</th><th style="width:12%;">% Rev.</th><th style="width:12%;">Acción</th></tr></thead><tbody id="residuos-tbody"><tr><td colspan="5" class="loading">Cargando...</td></tr></tbody></table></div>
 
@@ -919,7 +919,7 @@ tr:hover td{background:#f8fafc;}
       </div>
       <div id="modal-items-body"></div>
       <div style="display:grid;grid-template-columns:1fr 70px 90px 30px;gap:6px;padding:8px 10px;background:#fafaf8;border-top:1px solid #e8e8e4;">
-        <select id="modal-new-tipo" style="font-size:12px;padding:5px 8px;border-radius:7px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;width:100%;"><option value="">Seleccionar residuo...</option></select>
+        <input id="modal-new-tipo" list="tipos-residuo" placeholder="Escribe para buscar y elige de la lista..." autocomplete="off" onchange="validarTipoResiduo(this)" style="font-size:12px;padding:5px 8px;border-radius:7px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;width:100%;">
         <input id="modal-new-cantidad" type="number" placeholder="0" min="0" step="0.1" style="font-size:12px;padding:5px 8px;border-radius:7px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;">
         <select id="modal-new-unidad" style="font-size:12px;padding:5px 8px;border-radius:7px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;">
           <option>Tambores</option><option>Toneladas</option><option>Pallets</option><option>Litros</option><option>Unidades</option>
@@ -944,63 +944,6 @@ let currentUser = null;
 let currentRole = null;
 let clientes=[], retiros=[], camiones=[], responsables=[], choferes=[], relatores=[], charlas=[], destinos=[], residuos=[], unidades=[], certificados=[];
 let nextId=1, nextRetiroId=1, nextCamionId=1, nextRespId=1, nextChkId=1, nextChoferId=1, nextFolio=1, nextRelatorId=1, nextCharlaId=1, nextDestinoId=1, nextResiduoId=1, nextUnidadId=1;
-// LISTA BASE de residuos (53, sin repetidos). La lista que usa la app vive en la hoja "Residuos" del Excel;
-// esta solo sirve para el botón "Cargar residuos faltantes de la lista base" en Configuración.
-const CATALOGO_RESIDUOS=[
-  {nombre:"Filtros de aceites",estado:"Sólido",tratamiento:"RECICLAJE / RELLENO DE SEGURIDAD",pct:"41% - 60%"},
-  {nombre:"EPP contaminado",estado:"Sólido",tratamiento:"COPROCESO",pct:"81% - 100%"},
-  {nombre:"Aerosoles vacíos no perforados",estado:"Sólido",tratamiento:"COPROCESO",pct:"81% - 100%"},
-  {nombre:"Suelo contaminado",estado:"Sólido",tratamiento:"RELLENO DE SEGURIDAD",pct:"0% - 20%"},
-  {nombre:"Sólidos contaminados con HC",estado:"Sólido",tratamiento:"COPROCESO",pct:"81% - 100%"},
-  {nombre:"Flexibles de aceite",estado:"Sólido",tratamiento:"COPROCESO",pct:"81% - 100%"},
-  {nombre:"Batería ácido y plomo",estado:"Sólido",tratamiento:"RECICLAJE",pct:"81% - 100%"},
-  {nombre:"Envases contaminados",estado:"Sólido",tratamiento:"RECICLAJE",pct:"81% - 100%"},
-  {nombre:"Tierra contaminada hidrocarburos",estado:"Sólido",tratamiento:"RELLENO DE SEGURIDAD",pct:"0% - 20%"},
-  {nombre:"Guaipes/estopas/trapos con grasas o lubricantes",estado:"Sólido",tratamiento:"COPROCESO",pct:"81% - 100%"},
-  {nombre:"Aguas contaminadas HC",estado:"Líquido",tratamiento:"PTR / COPROCESO",pct:"81% - 100%"},
-  {nombre:"Aceites lubricantes usados",estado:"Líquido",tratamiento:"PTR / COPROCESO",pct:"81% - 100%"},
-  {nombre:"Envases vacíos plásticos contaminados",estado:"Sólido",tratamiento:"PTR / COPROCESO",pct:"81% - 100%"},
-  {nombre:"Aceites y grasas",estado:"Líquido",tratamiento:"COPROCESO / REVALORIZACIÓN",pct:"81% - 100%"},
-  {nombre:"Tambores vacíos 208 litros",estado:"Sólido",tratamiento:"RECICLAJE",pct:"81% - 100%"},
-  {nombre:"Tambores vacíos 60 litros",estado:"Sólido",tratamiento:"RECICLAJE",pct:"81% - 100%"},
-  {nombre:"Tambores vacíos 20 litros",estado:"Sólido",tratamiento:"RECICLAJE",pct:"81% - 100%"},
-  {nombre:"Airbag percutados",estado:"Sólido",tratamiento:"VALORIZACIÓN ENERGÉTICA",pct:"81% - 100%"},
-  {nombre:"Asfalto líquido",estado:"Líquido",tratamiento:"VALORIZACIÓN ENERGÉTICA",pct:"81% - 100%"},
-  {nombre:"Borras inflamables procesables",estado:"Sólido",tratamiento:"VALORIZACIÓN ENERGÉTICA",pct:"81% - 100%"},
-  {nombre:"Filtros de aire",estado:"Sólido",tratamiento:"VALORIZACIÓN ENERGÉTICA",pct:"81% - 100%"},
-  {nombre:"Grasas misceláneas",estado:"Sólido",tratamiento:"VALORIZACIÓN ENERGÉTICA",pct:"81% - 100%"},
-  {nombre:"Líquido fijador y revelador",estado:"Líquido",tratamiento:"VALORIZACIÓN ENERGÉTICA",pct:"81% - 100%"},
-  {nombre:"Líquidos corrosivos",estado:"Líquido",tratamiento:"VALORIZACIÓN ENERGÉTICA",pct:"81% - 100%"},
-  {nombre:"Líquidos inflamables",estado:"Líquido",tratamiento:"VALORIZACIÓN ENERGÉTICA",pct:"81% - 100%"},
-  {nombre:"Mezclas de residuos sólidos",estado:"Sólido",tratamiento:"VALORIZACIÓN ENERGÉTICA",pct:"81% - 100%"},
-  {nombre:"Neumáticos",estado:"Sólido",tratamiento:"VALORIZACIÓN ENERGÉTICA",pct:"81% - 100%"},
-  {nombre:"Paños contaminados misceláneos",estado:"Sólido",tratamiento:"VALORIZACIÓN ENERGÉTICA",pct:"81% - 100%"},
-  {nombre:"Productos terminados",estado:"Sólido",tratamiento:"VALORIZACIÓN ENERGÉTICA",pct:"81% - 100%"},
-  {nombre:"Reactivos de laboratorio",estado:"Líquido",tratamiento:"VALORIZACIÓN ENERGÉTICA",pct:"81% - 100%"},
-  {nombre:"Refrigerante/anticongelante",estado:"Líquido",tratamiento:"VALORIZACIÓN ENERGÉTICA",pct:"81% - 100%"},
-  {nombre:"Sólidos resnopel",estado:"Sólido",tratamiento:"VALORIZACIÓN ENERGÉTICA",pct:"81% - 100%"},
-  {nombre:"Sólidos tóxicos",estado:"Sólido",tratamiento:"VALORIZACIÓN ENERGÉTICA",pct:"81% - 100%"},
-  {nombre:"Solventes no halogenados",estado:"Líquido",tratamiento:"VALORIZACIÓN ENERGÉTICA",pct:"81% - 100%"},
-  {nombre:"Adhesivo y/o silicona",estado:"Sólido",tratamiento:"DISPOSICIÓN FINAL",pct:"0% - 20%"},
-  {nombre:"Arena contaminada hidrocarburos",estado:"Sólido",tratamiento:"DISPOSICIÓN FINAL",pct:"0% - 20%"},
-  {nombre:"Asfalto sólido",estado:"Sólido",tratamiento:"DISPOSICIÓN FINAL",pct:"0% - 20%"},
-  {nombre:"Baterías/pilas de litio",estado:"Sólido",tratamiento:"DISPOSICIÓN FINAL",pct:"0% - 20%"},
-  {nombre:"Baterías/pilas de níquel cadmio",estado:"Sólido",tratamiento:"DISPOSICIÓN FINAL",pct:"0% - 20%"},
-  {nombre:"Borras base acuosa",estado:"Sólido",tratamiento:"DISPOSICIÓN FINAL",pct:"0% - 20%"},
-  {nombre:"Borras inflamables no procesables",estado:"Sólido",tratamiento:"DISPOSICIÓN FINAL",pct:"0% - 20%"},
-  {nombre:"Solventes halogenados",estado:"Líquido",tratamiento:"DISPOSICIÓN FINAL",pct:"0% - 20%"},
-  {nombre:"Aerosoles llenos o perforados",estado:"Sólido",tratamiento:"RECICLAJE",pct:"81% - 100%"},
-  {nombre:"Bombonas o cilindros sin válvulas",estado:"Sólido",tratamiento:"RECICLAJE",pct:"81% - 100%"},
-  {nombre:"Chatarra electrónica",estado:"Sólido",tratamiento:"RECICLAJE",pct:"81% - 100%"},
-  {nombre:"Chatarra metálica",estado:"Sólido",tratamiento:"RECICLAJE",pct:"81% - 100%"},
-  {nombre:"Dispositivos y/o equipos médicos",estado:"Sólido",tratamiento:"RECICLAJE",pct:"81% - 100%"},
-  {nombre:"Scrap de vehículos",estado:"Sólido",tratamiento:"RECICLAJE",pct:"81% - 100%"},
-  {nombre:"Aguas contaminadas con detergentes",estado:"Líquido",tratamiento:"TRATAMIENTO DE EFLUENTES LÍQUIDOS",pct:"81% - 100%"},
-  {nombre:"Aguas contaminadas con tintas y/o pintura base acuosa",estado:"Líquido",tratamiento:"TRATAMIENTO DE EFLUENTES LÍQUIDOS",pct:"81% - 100%"},
-  {nombre:"Aguas resnopel",estado:"Líquido",tratamiento:"TRATAMIENTO DE EFLUENTES LÍQUIDOS",pct:"81% - 100%"},
-  {nombre:"Grasas o aceites de uso alimenticio",estado:"Líquido",tratamiento:"COMPOSTAJE",pct:""},
-  {nombre:"Airbag no percutados",estado:"Sólido",tratamiento:"DESARME Y DESTRUCCIÓN DE CÁPSULAS",pct:""},
-];
 const RESIDUOS_ALIAS={'aceites usados':'Aceites lubricantes usados','lubricantes usados':'Aceites lubricantes usados'};
 let itemsActuales=[], camionSeleccionado=null, mantenciones=[];
 let chkEstados={};
@@ -1026,7 +969,7 @@ const [c, r, cam, resp, chof, rel, cha, dest, res, unid, mant, cert] = [d.client
     relatores = Array.isArray(rel) ? rel.filter(x=>x.id) : [];
     charlas = Array.isArray(cha) ? cha.filter(x=>x.id) : [];
     destinos = Array.isArray(dest) ? dest.filter(x=>x.id) : [];
-residuos = Array.isArray(res) ? res.filter(x=>x.id) : [];
+residuos = (Array.isArray(res)?res:[]).map(x=>{const v=Object.values(x);return {id:v[0],nombre:v[1],estado:v[2],tratamiento:v[3]||"",pct:v[4]||""};}).filter(x=>x.id&&x.nombre);
 unidades = Array.isArray(unid) ? unid.filter(x=>x.id) : [];
     mantenciones = Array.isArray(mant) ? mant : [];
     certificados = Array.isArray(cert) ? cert.filter(x=>x.id) : [];
@@ -1230,10 +1173,9 @@ function agregarItem() {
   const cantidad=parseFloat(document.getElementById("new-cantidad").value);
   const unidad=document.getElementById("new-unidad").value;
   if(!tipo||!cantidad||cantidad<=0){alert("Selecciona tipo y cantidad.");return;}
-  const res=residuos.find(x=>x.nombre===tipo);
-if(!res){alert("Selecciona un residuo de la lista.");return;}
-const estado=res.estado;
-itemsActuales.push({tipo,cantidad,unidad,estado});
+  const res=resolverResiduo(tipo);
+if(!res){alert("Elige el residuo de la lista desplegable (puedes escribir para buscarlo).");return;}
+itemsActuales.push({tipo:res.nombre,cantidad,unidad,estado:res.estado});
   document.getElementById("new-tipo").value="";
   document.getElementById("new-cantidad").value="";
   renderItemsActuales();
@@ -1336,9 +1278,9 @@ function modalAgregarItem(){
   const cantidad=parseFloat(document.getElementById('modal-new-cantidad').value);
   const unidad=document.getElementById('modal-new-unidad').value;
   if(!tipo||!cantidad||cantidad<=0){alert("Selecciona tipo y cantidad.");return;}
-  const resM=residuos.find(x=>x.nombre===tipo);
-  if(!resM){alert("Selecciona un residuo de la lista.");return;}
-  modalItems.push({tipo,cantidad,unidad,estado:resM.estado});
+  const resM=resolverResiduo(tipo);
+  if(!resM){alert("Elige el residuo de la lista desplegable (puedes escribir para buscarlo).");return;}
+  modalItems.push({tipo:resM.nombre,cantidad,unidad,estado:resM.estado});
   document.getElementById('modal-new-tipo').value='';
   document.getElementById('modal-new-cantidad').value='';
   renderModalItems();
@@ -2094,29 +2036,6 @@ async function eliminarResiduo(id){
   try{await apiPost({action:'deleteResiduo',id});residuos=residuos.filter(r=>String(r.id)!==String(id));renderResiduos();actualizarTiposResiduo();}
   catch(e){alert("Error al eliminar.");}
 }
-// Carga al Excel solo los residuos de la lista base que aún no están (no duplica)
-async function cargarResiduosBase(){
-  const existentes=new Set(residuos.map(r=>(r.nombre||"").toLowerCase().trim()));
-  const faltan=CATALOGO_RESIDUOS.filter(r=>!existentes.has(r.nombre.toLowerCase()));
-  if(!faltan.length){alert("La hoja ya tiene todos los residuos de la lista base.");return;}
-  if(!confirm("Se agregarán "+faltan.length+" residuos al Excel. ¿Continuar?"))return;
-  const btn=document.getElementById("btn-cargar-base");
-  btn.disabled=true;
-  let ok=0;
-  try{
-    for(const r of faltan){
-      btn.textContent="Cargando "+(ok+1)+" de "+faltan.length+"...";
-      const res={id:nextResiduoId++,...r};
-      await apiPost({action:'saveResiduo',...res});
-      residuos.push(res);
-      ok++;
-    }
-    showMsg("msg-residuo");
-  }catch(e){alert("Se cargaron "+ok+" de "+faltan.length+". Vuelve a apretar el botón para cargar el resto.");}
-  btn.disabled=false;
-  btn.textContent="Cargar residuos faltantes de la lista base";
-  renderResiduos();actualizarTiposResiduo();
-}
 function renderResiduos(){
   const tb=document.getElementById("residuos-tbody");
   if(!tb)return;
@@ -2151,8 +2070,22 @@ function renderUnidades(){
   tb.innerHTML=unidades.map(u=>`<tr><td>${u.nombre}</td><td><button class="btn-danger-sm" onclick="eliminarUnidad(${u.id})">Eliminar</button></td></tr>`).join('');
 }
 function actualizarTiposResiduo(){
-  const opts='<option value="">Seleccionar residuo...</option>'+[...residuos].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(r=>`<option value="${r.nombre}">${r.nombre}</option>`).join('');
-  ['new-tipo','modal-new-tipo'].forEach(id=>{const s=document.getElementById(id);if(s)s.innerHTML=opts;});
+  const dl=document.getElementById("tipos-residuo");
+  if(!dl)return;
+  dl.innerHTML=[...residuos].sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),"es")).map(r=>`<option value="${r.nombre}"></option>`).join("");
+}
+// Devuelve el residuo de la lista que coincide exactamente con lo escrito (sin importar mayúsculas)
+function resolverResiduo(texto){
+  const k=(texto||"").toLowerCase().trim();
+  return residuos.find(x=>(x.nombre||"").toLowerCase().trim()===k)||null;
+}
+// Si lo escrito no es un residuo de la lista, se borra: hay que elegirlo del desplegable
+function validarTipoResiduo(inp){
+  if(!inp.value.trim())return;
+  const r=resolverResiduo(inp.value);
+  if(r){inp.value=r.nombre;return;}
+  inp.value="";
+  inp.placeholder="Elige un residuo de la lista desplegable";
 }
 function actualizarSelectUnidades(){
   const sel=document.getElementById("new-unidad");
