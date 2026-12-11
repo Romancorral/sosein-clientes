@@ -79,6 +79,9 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 .metric:nth-child(2){border-left-color:var(--accent);}
 .metric:nth-child(3){border-left-color:var(--warn);}
 .metric:nth-child(4){border-left-color:var(--danger);}
+.metric.clicable{cursor:pointer;transition:box-shadow .15s,background .15s;}
+.metric.clicable:hover{box-shadow:0 2px 10px rgba(0,0,0,0.10);}
+.metric.activa{background:#f0f7ff;outline:2px solid var(--blue);}
 .metric-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;font-weight:500;}
 .metric-value{font-size:28px;font-weight:600;color:var(--text);}
 .metric-value.warn{color:var(--warn);}
@@ -344,10 +347,10 @@ tr:hover td{background:#f8fafc;}
   <div id="tab-panel" class="section">
     <div id="alerta-urgentes" onclick="filtrarUrgentes()"></div>
     <div class="metrics">
-      <div class="metric"><div class="metric-label">Total clientes</div><div class="metric-value" id="m-total">—</div></div>
-      <div class="metric"><div class="metric-label">Al día</div><div class="metric-value" id="m-ok">—</div></div>
-      <div class="metric"><div class="metric-label">Por contactar</div><div class="metric-value warn" id="m-warn">—</div></div>
-      <div class="metric"><div class="metric-label">Urgente</div><div class="metric-value danger" id="m-danger">—</div></div>
+      <div class="metric clicable" id="card-total" onclick="filtrarPorEstado('')" title="Ver todos"><div class="metric-label">Total clientes</div><div class="metric-value" id="m-total">—</div></div>
+      <div class="metric clicable" id="card-ok" onclick="filtrarPorEstado('al día')" title="Ver los que están al día"><div class="metric-label">Al día</div><div class="metric-value" id="m-ok">—</div></div>
+      <div class="metric clicable" id="card-warn" onclick="filtrarPorEstado('por contactar')" title="Ver los por contactar"><div class="metric-label">Por contactar</div><div class="metric-value warn" id="m-warn">—</div></div>
+      <div class="metric clicable" id="card-danger" onclick="filtrarPorEstado('urgente')" title="Ver los urgentes"><div class="metric-label">Urgente</div><div class="metric-value danger" id="m-danger">—</div></div>
     </div>
     <div class="card" style="margin-bottom:1rem;">
       <div class="chart-wrap" id="grafico-retiros-wrap">
@@ -1079,15 +1082,19 @@ function renderPanel() {
     if(encFiltro&&c.encargado!==encFiltro)return false;
     const d=diasDesdeUltimoRetiro(c.id);
     if(d===999)return false;
-    if(estado&&estadoDias(d)!==estado)return false;
     return true;
   }).map(c=>({...c,dias:diasDesdeUltimoRetiro(c.id)})).sort((a,b)=>b.dias-a.dias);
-  document.getElementById("m-total").textContent=filtered.length;
-  document.getElementById("m-ok").textContent=filtered.filter(c=>estadoDias(c.dias)==="al día").length;
-  document.getElementById("m-warn").textContent=filtered.filter(c=>estadoDias(c.dias)==="por contactar").length;
-  document.getElementById("m-danger").textContent=filtered.filter(c=>estadoDias(c.dias)==="urgente").length;
+  // Los contadores y la alerta no dependen del filtro de estado; solo la lista de abajo
+  const base=filtered;
+  document.getElementById("m-total").textContent=base.length;
+  document.getElementById("m-ok").textContent=base.filter(c=>estadoDias(c.dias)==="al día").length;
+  document.getElementById("m-warn").textContent=base.filter(c=>estadoDias(c.dias)==="por contactar").length;
+  document.getElementById("m-danger").textContent=base.filter(c=>estadoDias(c.dias)==="urgente").length;
+  if(estado) filtered=base.filter(c=>estadoDias(c.dias)===estado);
+  const cardActiva={"":"card-total","al día":"card-ok","por contactar":"card-warn","urgente":"card-danger"}[estado||""];
+  ["card-total","card-ok","card-warn","card-danger"].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle("activa",id===cardActiva&&!!estado);});
   // Alerta urgentes
-  const urgentes=filtered.filter(c=>estadoDias(c.dias)==="urgente");
+  const urgentes=base.filter(c=>estadoDias(c.dias)==="urgente");
   const alertaEl=document.getElementById("alerta-urgentes");
   if(urgentes.length){
     alertaEl.style.display="block";
@@ -2820,6 +2827,13 @@ function cerrarConfirm(){document.getElementById('confirm-overlay').classList.re
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){cerrarConfirm();cerrarFicha();}});
 
 // ── ALERTA URGENTES / FILTRO ────────────────────────────────
+function filtrarPorEstado(e){
+  const sel=document.getElementById('f-estado');
+  if(!sel)return;
+  sel.value=(e&&sel.value===e)?'':e;
+  renderPanel();
+  if(sel.value){const t=document.getElementById('panel-tbody');const c=t&&t.closest('.card');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});}
+}
 function filtrarUrgentes(){
   const estadoSelect=document.getElementById('f-estado');
   if(estadoSelect) estadoSelect.value='urgente';
