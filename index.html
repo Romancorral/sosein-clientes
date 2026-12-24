@@ -874,6 +874,14 @@ tr:hover td{background:#f8fafc;}
       <div class="field"><label>Días para 'Urgente'</label><input id="modal-c-dias-urgente" type="number" min="1" placeholder="60 (por defecto)" style="width:100%;font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;"></div>
     </div>
     <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:12px;cursor:pointer;"><input type="checkbox" id="modal-c-noavisar"> No avisar <span style="font-size:11px;color:#888;">(no cuenta como urgente ni por contactar en el panel)</span></label>
+    <div style="border-top:1px solid #eee;margin:4px 0 12px;padding-top:10px;">
+      <div style="font-size:12px;font-weight:600;margin-bottom:4px;">Unir con otro cliente (si está repetido)</div>
+      <div style="font-size:11px;color:#777;margin-bottom:6px;">Pasa todos los retiros de este cliente al que elijas y después elimina este.</div>
+      <div style="display:flex;gap:6px;">
+        <select id="modal-c-unir" style="flex:1;font-size:12px;padding:7px 9px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;min-width:0;"></select>
+        <button class="btn-danger-sm" onclick="unirClienteActual()" style="white-space:nowrap;">Unir y eliminar este</button>
+      </div>
+    </div>
     <input type="hidden" id="modal-c-id">
     <div class="modal-btns">
       <button class="btn-modal-cancel" onclick="cerrarModalCliente()">Cancelar</button>
@@ -1210,6 +1218,51 @@ itemsActuales.push({tipo:res.nombre,cantidad,unidad,estado:res.estado});
 function eliminarItem(i){itemsActuales.splice(i,1);renderItemsActuales();}
 function irARetiro(clienteId){showTab("retiros",document.querySelectorAll(".nav-btn")[2]);setTimeout(()=>{document.getElementById("r-cliente").value=clienteId;actualizarDestino();},50);}
 
+// ===== Clientes parecidos / unir clientes =====
+function _normRut(r){const x=String(r||'').replace(/[^0-9kK]/g,'').toUpperCase().replace(/^0+/,'');return x.length>=7?x:'';}
+function _normNombre(n){return String(n||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,' ').replace(/\b(SPA|LTDA|S\.?A\.?|EIRL|LIMITADA|SOCIEDAD|EMPRESA|CIA|Y)\b/g,' ').replace(/[^A-Z0-9]/g,'');}
+function clientesParecidos(nombre,rut,excluirId){
+  const rn=_normRut(rut), nn=_normNombre(nombre);
+  return clientes.filter(c=>{
+    if(excluirId!==undefined&&String(c.id)===String(excluirId))return false;
+    const mismoRut=rn&&_normRut(c.rut)===rn;
+    const cn=_normNombre(c.nombre);
+    const parecido=nn.length>=5&&cn.length>=5&&(nn===cn||nn.includes(cn)||cn.includes(nn));
+    return mismoRut||parecido;
+  });
+}
+function _nRetirosCliente(id){return retiros.filter(r=>String(r.clienteId)===String(id)).length;}
+
+function llenarSelectUnir(c){
+  const sel=document.getElementById('modal-c-unir');if(!sel)return;
+  const otros=clientes.filter(x=>String(x.id)!==String(c.id)).sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
+  const par=clientesParecidos(c.nombre,c.rut,c.id).map(x=>String(x.id));
+  sel.innerHTML='<option value="">Elegir el cliente que se queda...</option>'+otros.map(x=>`<option value="${x.id}">${par.includes(String(x.id))?'⭐ ':''}${x.nombre} · ${x.rut||'sin RUT'} · ${_nRetirosCliente(x.id)} retiros</option>`).join('');
+  if(par.length)sel.value=par[0];
+}
+
+async function unirClienteActual(){
+  const desdeId=document.getElementById('modal-c-id').value;
+  const haciaId=document.getElementById('modal-c-unir').value;
+  const desde=clientes.find(x=>String(x.id)===String(desdeId));
+  const hacia=clientes.find(x=>String(x.id)===String(haciaId));
+  if(!desde||!hacia){alert('Elige el cliente con el que quieres unirlo.');return;}
+  const n=_nRetirosCliente(desdeId);
+  if(!confirm(`Se pasarán ${n} retiro(s) de «${desde.nombre}» a «${hacia.nombre}» y «${desde.nombre}» se eliminará.\n\nEsto no se puede deshacer. ¿Continuar?`))return;
+  try{
+    const res=await apiPost({action:'mergeClientes',desdeId,haciaId});
+    if(res&&res.error){
+      alert(String(res.error).includes('accion no valida')?'Falta actualizar el Apps Script (versión nueva) para poder unir clientes.':('No se pudo unir: '+res.error));
+      return;
+    }
+    retiros.forEach(r=>{if(String(r.clienteId)===String(desdeId))r.clienteId=haciaId;});
+    certificados.forEach(r=>{if(String(r.clienteId)===String(desdeId))r.clienteId=haciaId;});
+    clientes=clientes.filter(x=>String(x.id)!==String(desdeId));
+    cerrarModalCliente();renderClientes();renderPanel();
+    alert(`Listo: ${res.retiros!==undefined?res.retiros:n} retiro(s) quedaron en «${hacia.nombre}».`);
+  }catch(e){alert('Error al unir los clientes.');}
+}
+
 async function agregarCliente() {
   const nombre=document.getElementById("c-nombre").value.trim();
   const rut=document.getElementById("c-rut").value.trim();
@@ -1225,11 +1278,17 @@ async function agregarCliente() {
   const diasUrgente=document.getElementById("c-dias-urgente").value.trim();
   if(!nombre||!zona||!tipo){alert("Completa nombre, zona y tipo.");return;}
   if(diasContactar&&diasUrgente&&parseInt(diasUrgente,10)<=parseInt(diasContactar,10)){alert("'Urgente' debe ser mayor que 'Por contactar'.");return;}
+  const parecidos=clientesParecidos(nombre,rut);
+  if(parecidos.length){
+    const lista=parecidos.slice(0,4).map(c=>`• ${c.nombre} (${c.rut||'sin RUT'}) · ${_nRetirosCliente(c.id)} retiros`).join('\n');
+    if(!confirm(`Ojo: ya existe un cliente parecido:\n\n${lista}\n\n¿Quieres agregarlo igual?\n(Aceptar = agregar de todos modos · Cancelar = no agregar)`))return;
+  }
   const btn=document.getElementById("btn-agregar-cliente");
   btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Guardando...';
   try{
     const cliente={id:nextId++,nombre,rut,zona,tipo,unidad,contacto,email,telefono,direccion,encargado,diasContactar,diasUrgente};
-    await apiPost({action:'saveCliente',...cliente});
+    const resC=await apiPost({action:'saveCliente',...cliente});
+    if(resC&&resC.id){cliente.id=resC.id;nextId=Math.max(nextId,parseInt(resC.id)+1||nextId);}
     clientes.push(cliente);
     ["c-nombre","c-rut","c-contacto","c-email","c-telefono","c-direccion","c-dias-contactar","c-dias-urgente"].forEach(id=>document.getElementById(id).value="");
     ["c-zona","c-tipo","c-unidad","c-encargado"].forEach(id=>document.getElementById(id).value="");
@@ -1846,6 +1905,7 @@ function abrirModalCliente(id) {
   document.getElementById('modal-c-noavisar').checked=String(c.noAvisar||'')==='1';
   document.getElementById('modal-c-dias-contactar').value=c.diasContactar||'';
   document.getElementById('modal-c-dias-urgente').value=c.diasUrgente||'';
+  llenarSelectUnir(c);
   document.getElementById('modal-cliente').classList.add('open');
 }
 
@@ -1870,8 +1930,13 @@ async function guardarEdicionCliente(){
   c.diasUrgente=document.getElementById('modal-c-dias-urgente').value.trim();
   if(c.diasContactar&&c.diasUrgente&&parseInt(c.diasUrgente,10)<=parseInt(c.diasContactar,10)){alert("'Urgente' debe ser mayor que 'Por contactar'.");return;}
   try{
-    await apiPost({action:'deleteCliente',id});
-    await apiPost({action:'saveCliente',...c});
+    const resU=await apiPost({action:'updateCliente',...c});
+    if(resU&&resU.error){
+      if(String(resU.error).includes('accion no valida')){
+        await apiPost({action:'deleteCliente',id});
+        await apiPost({action:'saveCliente',...c});
+      }else{ throw new Error(resU.error); }
+    }
     cerrarModalCliente();
     renderClientes();renderPanel();
     showMsg('msg-cliente');
