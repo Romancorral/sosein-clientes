@@ -2337,12 +2337,21 @@ async function eliminarChofer(id){
 
 // GENERAR ACTA
 async function generarActa(id){
-  const r=retiros.find(x=>String(x.id)===String(id));
-  if(!r)return;
-  const c=clientes.find(x=>String(x.id)===String(r.clienteId));
   const btn=event.target;
   btn.disabled=true;btn.textContent='...';
   try{
+    await _generarActaCore(id);
+    showMsg('msg-retiro');
+    renderTablaRetiros();
+  }catch(e){alert("Error al generar acta.");}
+  btn.disabled=false;btn.textContent='Acta';
+}
+
+async function _generarActaCore(id){
+  const r=retiros.find(x=>String(x.id)===String(id));
+  if(!r)throw new Error('retiro no encontrado '+id);
+  const c=clientes.find(x=>String(x.id)===String(r.clienteId));
+  {
     const actaData = {
       action:'saveActa',
       retiroId:id,
@@ -2367,11 +2376,47 @@ async function generarActa(id){
     };
     const res = await apiPost(actaData);
     if(res.url) r.actaUrl = res.url;
-    showMsg('msg-retiro');
-    renderTablaRetiros();
-  }catch(e){alert("Error al generar acta.");}
-  btn.disabled=false;btn.textContent='Acta';
+    return res;
+  }
 }
+
+// ===== LOTE TEMPORAL: regenerar actas tras ordenar folios (24-12-2026) =====
+const LOTE_ACTAS_IDS = ["70", "75", "76", "78", "82", "83", "84", "85", "86", "96", "101", "102", "103", "104", "114", "146", "115", "123", "157"];
+const LOTE_ACTAS_KEY = 'lote_actas_20261224';
+function iniciarBotonLoteActas(){
+  try{ if(localStorage.getItem(LOTE_ACTAS_KEY)) return; }catch(e){}
+  if(document.getElementById('btn-lote-actas')) return;
+  const b=document.createElement('button');
+  b.id='btn-lote-actas';
+  b.textContent='Regenerar '+LOTE_ACTAS_IDS.length+' actas (una sola vez)';
+  b.style.cssText='position:fixed;right:14px;bottom:14px;z-index:9999;padding:12px 16px;background:#c0392b;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3);';
+  b.onclick=regenerarLoteActas;
+  document.body.appendChild(b);
+}
+async function regenerarLoteActas(){
+  const b=document.getElementById('btn-lote-actas');
+  if(!retiros||!retiros.length){alert('Espera a que carguen los datos y vuelve a intentar.');return;}
+  if(!confirm('Se van a regenerar '+LOTE_ACTAS_IDS.length+' actas con el folio de la hoja. ¿Continuar?'))return;
+  b.disabled=true;
+  const fallos=[];
+  for(let i=0;i<LOTE_ACTAS_IDS.length;i++){
+    const id=LOTE_ACTAS_IDS[i];
+    b.textContent='Regenerando '+(i+1)+' de '+LOTE_ACTAS_IDS.length+'...';
+    try{ const res=await _generarActaCore(id); if(!res||!res.url) fallos.push(id); }
+    catch(e){ fallos.push(id); }
+  }
+  try{ renderTablaRetiros(); }catch(e){}
+  if(fallos.length){
+    b.disabled=false;
+    b.textContent='Reintentar ('+fallos.length+' con error)';
+    alert('Quedaron con error los retiros: '+fallos.join(', ')+'. Aprieta el botón para reintentar todo el lote.');
+  }else{
+    try{ localStorage.setItem(LOTE_ACTAS_KEY,'1'); }catch(e){}
+    b.remove();
+    alert('Listo: '+LOTE_ACTAS_IDS.length+' actas regeneradas.');
+  }
+}
+setTimeout(iniciarBotonLoteActas,3000);
 
 document.addEventListener('DOMContentLoaded', ()=>{
   const f=document.getElementById('cha-fecha');
