@@ -916,14 +916,17 @@ tr:hover td{background:#f8fafc;}
       <div class="field"><label>Cliente</label><select id="modal-r-cliente" style="font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;width:100%;"></select></div>
       <div class="field"><label>Fecha</label><input id="modal-r-fecha" type="date" style="font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;width:100%;"></div>
     </div>
+    <div style="font-size:12px;font-weight:600;color:#666;margin-bottom:6px;">Retiro de sólidos</div>
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px;">
-      <div class="field"><label>Destino</label>
-        <select id="modal-r-destino" style="font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;width:100%;">
-          <option>Recycling</option><option>Confinor</option><option>Crowan</option><option>Bravo Energy</option><option>Otro</option>
-        </select>
-      </div>
-      <div class="field"><label>Camión</label><select id="modal-r-camion" style="font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;width:100%;"></select></div>
-      <div class="field"><label>Chofer encargado</label><select id="modal-r-chofer" style="font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;width:100%;"></select></div>
+      <div class="field"><label>Destino sólidos</label><select id="modal-r-destino-s" style="font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;width:100%;"></select></div>
+      <div class="field"><label>Camión sólidos</label><select id="modal-r-camion-s" style="font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;width:100%;"></select></div>
+      <div class="field"><label>Chofer sólidos</label><select id="modal-r-chofer-s" style="font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;width:100%;"></select></div>
+    </div>
+    <div style="font-size:12px;font-weight:600;color:#666;margin-bottom:6px;">Retiro de líquidos</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px;">
+      <div class="field"><label>Destino líquidos</label><select id="modal-r-destino-l" style="font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;width:100%;"></select></div>
+      <div class="field"><label>Camión líquidos</label><select id="modal-r-camion-l" style="font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;width:100%;"></select></div>
+      <div class="field"><label>Chofer líquidos</label><select id="modal-r-chofer-l" style="font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;width:100%;"></select></div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
       <div class="field"><label>Encargado generador</label><input id="modal-r-encargado" type="text" style="font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #e0e0da;background:#fff;color:#1a1a1a;font-family:'DM Sans',sans-serif;width:100%;"></div>
@@ -1382,14 +1385,23 @@ function abrirModalRetiro(id) {
   if(!r)return;
   document.getElementById('modal-r-id').value=id;
   document.getElementById('modal-r-fecha').value=r.fecha;
-  document.getElementById('modal-r-destino').value=r.destino;
   document.getElementById('modal-r-notas').value=r.notas||'';
   const sel=document.getElementById('modal-r-cliente');
   sel.innerHTML=clientes.map(c=>`<option value="${c.id}"${String(c.id)===String(r.clienteId)?' selected':''}>${c.nombre}</option>`).join('');
-  const selCam=document.getElementById('modal-r-camion');
-  selCam.innerHTML=`<option value="">Sin camión</option>`+camiones.map(c=>`<option value="${c.patente}"${c.patente===r.camion?' selected':''}>${c.patente} — ${c.marca} ${c.modelo}</option>`).join('');
-  const selChof=document.getElementById('modal-r-chofer');
-  selChof.innerHTML=`<option value="">Sin chofer</option>`+choferes.map(c=>`<option value="${c.nombre}"${c.nombre===r.chofer?' selected':''}>${c.nombre}</option>`).join('');
+  const optSel=(lista,actual,vacio)=>{
+    const arr=lista.slice(); if(actual&&!arr.some(o=>o.v===actual))arr.push({v:actual,t:actual});
+    return `<option value="">${vacio}</option>`+arr.map(o=>`<option value="${o.v}"${o.v===actual?' selected':''}>${o.t}</option>`).join('');
+  };
+  const optsCam=camiones.map(c=>({v:c.patente,t:`${c.patente} — ${c.marca} ${c.modelo}`}));
+  const optsChof=choferes.map(c=>({v:c.nombre,t:c.nombre}));
+  const optsDS=destinos.filter(d=>d.tipo==='Sólidos'||d.tipo==='Ambos').map(d=>({v:d.nombre,t:d.nombre}));
+  const optsDL=destinos.filter(d=>d.tipo==='Líquidos'||d.tipo==='Ambos').map(d=>({v:d.nombre,t:d.nombre}));
+  document.getElementById('modal-r-destino-s').innerHTML=optSel(optsDS,r.destinoSolidos||'','Sin sólidos');
+  document.getElementById('modal-r-camion-s').innerHTML=optSel(optsCam,r.camionSolidos||'','Sin camión');
+  document.getElementById('modal-r-chofer-s').innerHTML=optSel(optsChof,r.choferSolidos||'','Sin chofer');
+  document.getElementById('modal-r-destino-l').innerHTML=optSel(optsDL,r.destinoLiquidos||'','Sin líquidos');
+  document.getElementById('modal-r-camion-l').innerHTML=optSel(optsCam,r.camionLiquidos||'','Sin camión');
+  document.getElementById('modal-r-chofer-l').innerHTML=optSel(optsChof,r.choferLiquidos||'','Sin chofer');
   document.getElementById('modal-r-encargado').value=r.encargadoGenerador||'';
   modalItems = Array.isArray(r.items) ? r.items.map(i=>({...i})) : [];
   renderModalItems();
@@ -1402,16 +1414,22 @@ async function guardarEdicionRetiro(){
   const id=document.getElementById('modal-r-id').value;
   const clienteId=document.getElementById('modal-r-cliente').value;
   const fecha=document.getElementById('modal-r-fecha').value;
-  const destino=document.getElementById('modal-r-destino').value;
+  const destinoSolidos=document.getElementById('modal-r-destino-s').value;
+  const camionSolidos=document.getElementById('modal-r-camion-s').value;
+  const choferSolidos=document.getElementById('modal-r-chofer-s').value;
+  const destinoLiquidos=document.getElementById('modal-r-destino-l').value;
+  const camionLiquidos=document.getElementById('modal-r-camion-l').value;
+  const choferLiquidos=document.getElementById('modal-r-chofer-l').value;
   const notas=document.getElementById('modal-r-notas').value.trim();
-  const camion=document.getElementById('modal-r-camion').value;
-  const chofer=document.getElementById('modal-r-chofer').value;
   const encargadoGenerador=document.getElementById('modal-r-encargado').value.trim();
   if(!modalItems.length){alert("Agrega al menos un residuo.");return;}
   const r=retiros.find(x=>String(x.id)===String(id));
   if(!r)return;
-  r.clienteId=clienteId; r.fecha=fecha; r.destino=destino; r.notas=notas; r.items=[...modalItems]; r.camion=camion; r.chofer=chofer; r.encargadoGenerador=encargadoGenerador;
-  r.destinoSolidos=destino; r.camionSolidos=camion; r.choferSolidos=chofer;
+  if(!destinoSolidos&&!destinoLiquidos){alert("Elige al menos un destino (sólidos o líquidos).");return;}
+  r.clienteId=clienteId; r.fecha=fecha; r.notas=notas; r.items=[...modalItems]; r.encargadoGenerador=encargadoGenerador;
+  r.destinoSolidos=destinoSolidos; r.camionSolidos=camionSolidos; r.choferSolidos=choferSolidos;
+  r.destinoLiquidos=destinoLiquidos; r.camionLiquidos=camionLiquidos; r.choferLiquidos=choferLiquidos;
+  r.destino=destinoSolidos; r.camion=camionSolidos; r.chofer=choferSolidos;
   try{
     // Se actualiza la misma fila: no cambia id, folio, acta ni certificado
     const resU=await apiPost({action:'updateRetiro',...r});
