@@ -971,7 +971,8 @@ async function cargarDatos() {
     const d = await apiGet('getAllData');
 const [c, r, cam, resp, chof, rel, cha, dest, res, unid, mant, cert] = [d.clientes, d.retiros, d.camiones, d.responsables, d.choferes, d.relatores, d.charlas, d.destinos||[], d.residuos||[], d.unidades||[], d.mantenciones||[], d.certificados||[]];
     clientes = c.filter(x=>x.id);
-    retiros = r.filter(x=>x.id);
+    // En el Excel las columnas se llaman destino/camion/chofer; la app usa destinoSolidos/camionSolidos/choferSolidos
+    retiros = r.filter(x=>x.id).map(x=>({...x,destinoSolidos:x.destinoSolidos||x.destino||'',camionSolidos:x.camionSolidos||x.camion||'',choferSolidos:x.choferSolidos||x.chofer||''}));
     camiones = Array.isArray(cam) ? cam.filter(x=>x.id) : [];
     responsables = Array.isArray(resp) ? resp.filter(x=>x.id) : [];
     choferes = Array.isArray(chof) ? chof.filter(x=>x.id) : [];
