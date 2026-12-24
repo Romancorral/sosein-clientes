@@ -1264,7 +1264,8 @@ async function guardarRetiro(){
   btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Guardando...';
   try{
     const retiro={id:nextRetiroId++,clienteId,fecha,items:[...itemsActuales],destinoSolidos,destinoLiquidos,notas,camionSolidos,choferSolidos,camionLiquidos,choferLiquidos,encargadoGenerador,folio};
-    await apiPost({action:'saveRetiro',...retiro});
+    const resR=await apiPost({action:'saveRetiro',...retiro});
+    if(resR&&resR.folio)retiro.folio=resR.folio;
     retiros.push(retiro);itemsActuales=[];renderItemsActuales();
     document.getElementById("r-cliente").value="";
     document.getElementById("r-destino-solidos").value="";
@@ -1350,7 +1351,7 @@ async function guardarEdicionRetiro(){
   r.clienteId=clienteId; r.fecha=fecha; r.destino=destino; r.notas=notas; r.items=[...modalItems]; r.camion=camion; r.chofer=chofer; r.encargadoGenerador=encargadoGenerador;
   try{
     await apiPost({action:'deleteRetiro',id});
-    await apiPost({action:'saveRetiro',...r});
+    await apiPost({action:'saveRetiro',...r,editar:true});
     cerrarModalRetiro();
     renderTablaRetiros();renderPanel();
     showMsg('msg-retiro');
